@@ -1,0 +1,91 @@
+{
+  "args": {
+    "name": "small-no-sigreg",
+    "programs": 1500,
+    "val_programs": 400,
+    "eval_seed": 777777,
+    "actions": 8,
+    "epochs": 6,
+    "batch": 32,
+    "lr": 0.001,
+    "lam": 0.0,
+    "euclidean": false,
+    "code_only": false,
+    "dim": 64,
+    "seed": 0
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "loss": 0.03167716817969971,
+      "pred": 0.03167716817969971,
+      "sigreg": 0.0,
+      "eff_rank": 38.29681396484375
+    },
+    {
+      "epoch": 2,
+      "loss": 0.0009255099532620466,
+      "pred": 0.0009255099532620466,
+      "sigreg": 0.0,
+      "eff_rank": 36.310157775878906
+    },
+    {
+      "epoch": 3,
+      "loss": 0.0003041456279498426,
+      "pred": 0.0003041456279498426,
+      "sigreg": 0.0,
+      "eff_rank": 36.94493865966797
+    },
+    {
+      "epoch": 4,
+      "loss": 0.00017677501161047753,
+      "pred": 0.00017677501161047753,
+      "sigreg": 0.0,
+      "eff_rank": 37.38193130493164
+    },
+    {
+      "epoch": 5,
+      "loss": 0.00013813590216004548,
+      "pred": 0.00013813590216004548,
+      "sigreg": 0.0,
+      "eff_rank": 34.13328552246094
+    },
+    {
+      "epoch": 6,
+      "loss": 0.00012787236142259567,
+      "pred": 0.00012787236142259567,
+      "sigreg": 0.0,
+      "eff_rank": 35.22303009033203
+    }
+  ],
+  "metrics": {
+    "ranking_top1": 0.1821875,
+    "ranking_mrr": 0.4074720982142857,
+    "ranking_chance_top1": 0.14047321428571427,
+    "change_auc": 0.5350755453109741,
+    "crash_auc": 0.7710691094398499,
+    "voe_auc": 0.6558842658996582,
+    "pred_cosine": 0.9938409924507141,
+    "pred_mse": 0.00012863609299529344,
+    "eff_rank_target": 44.209564208984375,
+    "eff_rank_dim": 64,
+    "repair_cases": 150,
+    "repair_solvable": 143,
+    "repair_mean_candidates": 163.40666666666667,
+    "repair_at_1": 0.013986013986013986,
+    "repair_random_at_1": 0.0277303328673235,
+    "repair_at_5": 0.04195804195804196,
+    "repair_random_at_5": 0.12665131810666969,
+    "repair_at_10": 0.11188811188811189,
+    "repair_random_at_10": 0.22842762551162263,
+    "two_step_rollout_top1": 0.03,
+    "two_step_rollout_mrr": 0.11053015084471554,
+    "two_step_rollout_cosine": 0.9928015912324191,
+    "two_step_observed_top1": 0.06125,
+    "two_step_observed_mrr": 0.16173469045199454,
+    "two_step_observed_cosine": 0.993235988393426,
+    "two_step_chance_top1": 0.01625,
+    "two_step_chains": 800
+  },
+  "seconds": 326.2375326156616
+}
