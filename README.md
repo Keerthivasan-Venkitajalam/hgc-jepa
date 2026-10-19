@@ -1,0 +1,150 @@
+# H-GC-JEPA: a small, runnable latent execution world model
+
+A reference implementation of the architecture in the "Latent Execution Paradigm" / "JEPA Project Idea Evolution" research notes, at a scale that trains on a laptop CPU, with an evaluation of the notes' central claims.
+
+The notes describe an agent that plans code edits in a learned latent space instead of generating and running code. The model encodes a program as a graph, encodes an edit as an action, and predicts the embedding of the program's execution after the edit. This repository builds exactly that loop end to end and measures what it can and cannot do.
+
+## What is implemented
+
+| Component in the notes | Here |
+|---|---|
+| Context encoder: graph-JEPA over the AST in hyperbolic space | `GraphEncoder`: HGCN layers on the Poincaré ball (exp/log maps, Möbius residuals and bias), typed edges: syntax (parent/child/sibling) and data flow (def→use) |
+| Actions as continuous edit vectors | `ActionEncoder`: edit kind + contextual state of the edited AST node + new token |
+| Target: dynamic execution trace | `TraceEncoder` over real traces recorded with `sys.settrace` (lines visited and every variable's value, per test input), plus outcome (return / error / timeout) |
+| Mamba-2 / state-space duality for long traces | `SelectiveSSM`: scalar-identity state matrix per head, input-dependent step, B and C. Trained in the quadratic SSD form; the linear recurrence is kept and a test proves they are equal |
+| LeWorldModel stabilisation | Loss = prediction MSE + λ·SIGReg (sketched isotropic Gaussian regulariser, Epps–Pulley statistic over random projections). No EMA, no stop-gradient, one encoder for current and next state |
+| Energy-based compatibility | `energy = ‖ŝ_y − s_y‖²` |
+| Evaluation: state ranking, fidelity, violation of expectation | `evaluate.py`, plus behaviour-change and crash prediction, collapse diagnostics and a latent bug-repair planning test |
+
+Deliberate substitutions, because the originals need large models:
+
+- **Target view.** The notes predict the activations of a frozen 32B "oracle" LLM. Here the target is the real execution trace, which is exact and free.
+- **World.** Random integer Python functions with branches, `for` and `while` loops, four test inputs each, and single-node edits (constants, operators, variables, statement deletion).
+- **Hierarchy, PDDL decoding, MCTS, bi-level GRPO, the generative decoder.** Not built. Planning is beam search over one- and two-edit plans, with an optional latent rollout between steps, instead of tree search.
+
+## Results
+
+All numbers are on a held-out test set of 400 programs × 8 edits that was not used for tuning (tuning used a separate validation set). CPU only; `python -m hgcjepa.experiments` reproduces them (about an hour).
+
+| run | rank@1 | chance | MRR | change AUC | crash AUC | VoE AUC | eff. rank /64 | repair@5 | random@5 | repair@10 | random@10 | 2-step@1 rollout | 2-step@1 observed |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| main (3000 programs, 10 epochs) | 0.250 | 0.140 | 0.468 | 0.699 | 0.821 | 0.986 | 22.8 | 0.203 | 0.127 | 0.308 | 0.228 | 0.445 | 0.441 |
+| main, second seed | 0.242 | 0.140 | 0.462 | 0.706 | 0.797 | 0.981 | 22.4 | 0.140 | 0.127 | 0.231 | 0.228 | 0.424 | 0.434 |
+| main + rollout loss (2 chains/program, weight 0.5) | 0.248 | 0.140 | 0.467 | 0.698 | 0.746 | 0.990 | 20.7 | 0.203 | 0.127 | 0.301 | 0.228 | 0.474 | 0.475 |
+| main + rollout loss, second seed | 0.242 | 0.140 | 0.462 | 0.709 | 0.749 | 0.985 | 20.2 | 0.175 | 0.127 | 0.245 | 0.228 | 0.431 | 0.448 |
+| small (1500 programs, 6 epochs) | 0.229 | 0.140 | 0.448 | 0.701 | 0.771 | 0.972 | 17.9 | 0.175 | 0.127 | 0.259 | 0.228 | 0.379 | 0.405 |
+| small, no SIGReg | 0.182 | 0.140 | 0.407 | 0.535 | 0.771 | 0.656 | 44.2 | 0.042 | 0.127 | 0.112 | 0.228 | 0.030 | 0.061 |
+| small, Euclidean encoder | 0.256 | 0.140 | 0.469 | 0.712 | 0.817 | 0.974 | 17.7 | 0.133 | 0.127 | 0.245 | 0.228 | 0.417 | 0.419 |
+| small, code only (no observed execution) | 0.188 | 0.140 | 0.417 | 0.600 | 0.869 | 0.882 | 18.8 | 0.154 | 0.127 | 0.217 | 0.228 | 0.117 | 0.117 |
+
+**Correction (0.3.0).** The repair and planning numbers published in 0.1.0 and 0.2.0 were wrong. CPython's parser reuses one node object for every occurrence of an operator, so `apply()` on a *parsed* program changed every `+` (say) instead of the one edited. Training data was unaffected (generated programs have distinct nodes), but the repair and planning tests, which re-parse source, scored the model's single-node predictions against multi-node edits. With the fix (and a regression test) the one-edit repair results above are better than reported before (main: 0.20 vs 0.13 at k = 5, was 0.18 vs 0.14), and they vary more between seeds than the other metrics do.
+
+What the columns measure:
+
+- **rank@1 / MRR** (state ranking): for an edit, rank the distinct executions that the program's other edits produce. Chance is 1 in the number of distinct executions.
+- **change AUC**: does the predicted state move away from the unedited program's state when (and only when) the edit changes observable behaviour?
+- **crash AUC**: can a probe trained on real execution embeddings tell, from the *prediction*, that an edit will make the program fail?
+- **VoE AUC** (violation of expectation): is the energy higher for a different program's execution than for the real one?
+- **eff. rank**: effective rank of the execution embeddings (1 = collapsed, 64 = isotropic).
+- **repair@k**: break a program with one edit, then pick the k repair edits whose predicted state is closest to the original's, and execute only those. Success = one of them restores the original behaviour. 150 cases, 143 solvable with one edit, about 163 candidate edits each; random@k is the expected success of k random picks.
+- **2-step@1**: apply two edits without running anything and predict the execution afterwards; success = the true post-edit embedding is the nearest of 64 (chance 0.016), over 800 held-out two-edit chains. *rollout*: the second step is conditioned on the first step's predicted execution; *observed*: on the unedited program's real execution, as the original planner did.
+
+### What this says about the design notes' claims
+
+| Claim in the notes | Result at this scale |
+|---|---|
+| A JEPA can learn the "physics" of execution in latent space | **Partly.** It reliably detects impossible executions (VoE AUC 0.98), predicts crashes (AUC 0.82) and ranks the right execution 1.8× above chance, but it often cannot tell apart the executions of similar edits (rank@1 0.25). |
+| SIGReg alone stabilises training (LeWorldModel) | **Supported, with a twist.** No EMA, stop-gradient or frozen encoder was needed. Removing SIGReg hurt every metric (VoE 0.98 → 0.66). But the embeddings did not collapse without it (effective rank went *up*); SIGReg mattered by shaping a useful geometry, not by preventing collapse in this setup. |
+| Hyperbolic geometry is needed for code hierarchies | **Not supported here.** The Euclidean encoder matched or beat the hyperbolic one on every prediction metric (ranking, change, crash, VoE). It did worse on latent repair (0.14 vs 0.19 at k = 5), but that is about 7 of 129 cases, within noise for one seed. Programs this small have shallow trees; deep repositories might differ. |
+| Mamba-2 state-space duality | **Verified mathematically**: the quadratic SSD form equals the linear recurrence (test `test_ssd_quadratic_form_equals_recurrence`), and switching to it cut a training step from about 3 s to 0.65 s on CPU. |
+| Plan thousands of edits in latent space instead of running code | **Weakly supported for one edit, not for two.** One-edit repair beats random picks (main: 0.20 vs 0.13 at k = 5, 0.31 vs 0.23 at k = 10), but the second seed is barely above random. For two-edit bugs (below), pure latent planning at best matches random plans at k = 50; mixing in a few real executions (hybrid) beats them on every model. Latent prediction works as a ranking aid, not as a replacement for running code. |
+| Execution-grounded prediction avoids hallucination and reward hacking | **Not tested.** This setup has no generator to hallucinate. Energy-based mismatch detection does work well (VoE). |
+| Observing the current execution helps | Removing the observed execution from the context (code only) cut ranking to 0.19, VoE to 0.88 and two-step prediction from about 0.4 to 0.12. |
+| Multi-step rollouts in latent space (LeWM / TD-JEPA style) | **Mostly a property of the model already; training on rollouts adds little.** A one-edit model already predicts the state after two edits well (0.44 of 64, chance 0.016). A two-step rollout loss raises that slightly (0.47 / 0.43 vs 0.45 / 0.42 for two seeds) and improves cosine fidelity, but costs crash prediction (AUC 0.82 → 0.75 on both seeds). |
+
+Single-seed ablations: the two seeds of the main run differ by about 0.01 on most metrics, so differences smaller than about 0.03 between ablations should not be over-read.
+
+### Multi-edit planning (the notes' search over edit sequences)
+
+`hgcjepa/plan.py`, `hgcjepa plan-eval`. A held-out program is broken by **two** successive edits. The planner scores every first edit by the energy between its predicted execution and the goal behaviour, keeps the best 8, applies each (syntax only, nothing runs), scores every second edit, and ranks all one- and two-edit plans (about 1,400 per bug) by energy. Only the top k plans are executed. The baseline executes k plans drawn uniformly from the same space (its success rate is estimated from 300 executed random plans per bug). 200 bugs.
+
+The second step needs the state after the first edit, which was never run. **observed** reuses the buggy program's real execution (the original method); **rollout** (`--rollout`) uses the first step's *predicted* execution embedding, a latent rollout; **hybrid** (`--hybrid N`) runs the N best first edits for real, counting those runs against the same budget k, and scores second edits from their real executions.
+
+| model | second step | plan@1 | plan@10 | plan@50 |
+|---|---|---|---|---|
+| main | observed | 0.035 | 0.080 | 0.105 |
+| main, second seed | observed | 0.015 | 0.050 | 0.070 |
+| main | rollout | 0.010 | 0.075 | 0.145 |
+| main, second seed | rollout | 0.015 | 0.055 | 0.130 |
+| main + rollout loss | observed | 0.015 | 0.070 | 0.100 |
+| main + rollout loss, second seed | observed | 0.015 | 0.065 | 0.090 |
+| main + rollout loss | rollout | 0.020 | 0.080 | **0.170** |
+| main + rollout loss, second seed | rollout | 0.015 | 0.075 | **0.150** |
+| main | hybrid, 5 runs | 0.005 | 0.090 | **0.180** |
+| main | hybrid, 10 runs | 0.005 | 0.070 | 0.170 |
+| main, second seed | hybrid, 5 runs | 0.005 | 0.060 | **0.175** |
+| main, second seed | hybrid, 10 runs | 0.005 | 0.055 | 0.165 |
+| main + rollout loss | hybrid, 5 runs | 0.010 | 0.095 | **0.195** |
+| main + rollout loss, second seed | hybrid, 5 runs | 0.000 | 0.055 | **0.180** |
+| random plans (same space) | | 0.007 | 0.053 | 0.141 |
+
+What this shows, with 200 bugs (a difference of 0.03 is six bugs, so read the k = 50 column as "below, at or above random", not as exact ranks):
+
+- **Conditioning the second step on the predicted state is what matters.** With the observed (stale) execution, every model falls well behind random plans at k = 50 (0.07–0.105 vs 0.141). With a latent rollout, the same single-step models roughly match random (0.13, 0.145), and the rollout-trained models are at or slightly above it (0.15, 0.17), on both seeds.
+- **Training on rollouts adds about +0.02** on top of rollout inference, within the noise of this test.
+- **Spending a few runs on re-observing is what beats random.** The hybrid planner (5 of the 50 runs spent executing the best first edits) is above random plans at k = 50 on all four models (0.175–0.195 vs 0.141, 7–11 more bugs fixed out of 200), the only setting that is. Ten probes is slightly worse than five. The price is the first pick: plan@1 drops to the rate of the best single edit (0.000–0.010). This is the notes' "plan in latent space" with execution put back in the loop, not instead of it.
+- At small budgets every latent planner beats random (plan@1 2–5× the random rate, plan@10 0.055–0.08 vs 0.053), so the energy ranking does put real fixes near the top; it just runs out of distinct good candidates by k = 50.
+- Capping how many executed plans may share a first edit (`--max-per-first 5`) changed nothing for the single-step model and hurt the rollout model (0.14 vs 0.17).
+- The 0.2.0 version of this table (planning *worse* than random at every setting) was measured with the operator-sharing bug described above; `runs/plan-v1-before-apply-fix.json` keeps it for reference, `runs/plan.json` has the current numbers.
+
+A learned value function, or tree search with re-observation at every level, are the natural next experiments.
+
+### What would test the notes properly
+
+Real repositories and real bugs (e.g. SWE-bench-style tasks) rather than random functions; much larger models and data; the hierarchical (module-level) predictor; and search over multi-edit plans (the notes' MCTS) instead of single edits. This repository is a working baseline and an evaluation harness for that, not evidence that the approach scales.
+
+## Run
+
+```bash
+pip install torch --index-url https://download.pytorch.org/whl/cpu   # CPU build; any torch >= 2.1 works
+pip install -e ".[dev]"                # the package, the `hgcjepa` command, pytest, ruff, build
+python -m pytest                       # 15 unit tests (SSD = recurrence, SIGReg detects collapse, tracing, Poincaré maps, rollouts, planning, …)
+ruff check . && ruff format --check .  # lint and formatting, as in CI
+python -m hgcjepa.train                # main run, ~15 min on CPU; writes runs/main/metrics.json
+python -m hgcjepa.experiments          # main ×2 seeds, rollout ×2 seeds, ablations (resumes finished runs); writes runs/summary.md
+python -m hgcjepa.experiments --reevaluate   # re-score every saved model with the current evaluation
+python -m hgcjepa.train --name main-rollout --rollouts 2   # with the two-step rollout loss (--rollout-weight, default 0.5)
+python -m hgcjepa.cli plan-eval --model runs/main-rollout/model.pt --rollout   # two-edit planning vs random (~5 min); results in runs/plan.json
+```
+
+`python -m hgcjepa.train --help` lists options (`--lam 0` disables SIGReg, `--euclidean`, `--code-only`, sizes, epochs).
+
+## Layout
+
+```
+hgcjepa/programs.py    program generator, edits, execution tracer
+hgcjepa/graph.py       AST → typed graph
+hgcjepa/hyperbolic.py  Poincaré ball operations
+hgcjepa/model.py       encoders, selective SSM, predictor, SIGReg, loss
+hgcjepa/data.py        triplet dataset, two-edit chains for rollout training, batching
+hgcjepa/train.py       training loop
+hgcjepa/evaluate.py    metrics
+hgcjepa/experiments.py runs and summary table
+hgcjepa/plan.py        two-edit latent planning (beam search, observed or latent-rollout second step) and its evaluation
+hgcjepa/cli.py         demo, repair, plan-eval
+```
+
+## Contributing, security and conduct
+
+- **Contributing:** see [CONTRIBUTING.md](CONTRIBUTING.md). `ruff check . && ruff format --check . && pytest` runs every check CI runs; commits are signed off (DCO).
+- **Security:** report vulnerabilities privately, as described in [SECURITY.md](SECURITY.md). Releases carry build provenance attestations; CI actions are pinned to commit SHAs; CodeQL, OpenSSF Scorecard, dependency review and Dependabot run on the repository.
+- **Conduct:** [Contributor Covenant 2.1](CODE_OF_CONDUCT.md).
+- **Changes:** [CHANGELOG.md](CHANGELOG.md).
+
+## Citing
+
+If you use this code or its results, please cite it using [CITATION.cff](CITATION.cff) (GitHub shows a "Cite this repository" button for it).
+
+## Licence
+
+MIT. PyTorch is BSD-3-Clause.
