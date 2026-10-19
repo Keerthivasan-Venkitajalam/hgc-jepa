@@ -1,0 +1,17 @@
+# Normalise text to LF in the repository; binaries are never touched.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
+*.pdf binary
+*.ttf binary
+*.otf binary
+*.woff2 binary
+*.icc binary
+*.pt binary
+*.wasm binary
+*.zip binary
+# Generated files: collapsed in diffs.
+package-lock.json linguist-generated=true -diff
+src/brand/icons.ts linguist-generated=true
+src/facturx-profiles.json linguist-generated=true
