@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: If you use this software or its results, please cite it as below.
+type: software
+title: "H-GC-JEPA: a small, runnable latent execution world model"
+abstract: >-
+  A reference implementation of a hierarchical graph-code JEPA that predicts the
+  embedding of a program's execution after an edit, with an honest evaluation of
+  state ranking, behaviour-change and crash prediction, violation of expectation,
+  collapse diagnostics, and one- and two-edit latent repair planning.
+authors:
+  - name: hgc-jepa contributors
+version: 0.3.0
+date-released: 2026-10-16
+license: MIT
+keywords:
+  - JEPA
+  - world model
+  - program execution
+  - hyperbolic graph networks
+  - state space models
