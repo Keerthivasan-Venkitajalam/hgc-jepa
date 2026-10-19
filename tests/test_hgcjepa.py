@@ -1,0 +1,223 @@
+import ast
+import random
+
+import torch
+
+from hgcjepa.data import build, collate
+from hgcjepa.graph import EDGE_TYPES, to_graph
+from hgcjepa.hyperbolic import distance, expmap0, logmap0, mobius_add
+from hgcjepa.model import LatentExecutionModel, SelectiveSSM, effective_rank, jepa_loss, sigreg
+from hgcjepa.programs import Action, apply, enumerate_actions, generate, outputs, run, source, value_bucket
+
+
+def parse(src: str) -> ast.FunctionDef:
+    return ast.parse(src).body[0]
+
+
+def test_tracing_records_lines_values_and_outcomes():
+    fn = parse("def f(x, y):\n    a = x + 1\n    for i in range(2):\n        a = a * 2\n    return a // y\n")
+    ok, _, div0, _ = run(fn, [(1, 1), (0, 1), (1, 0), (2, 2)])
+    assert ok.outcome == "return"
+    assert ok.result == 8
+    assert [line for line, _ in ok.steps] == [1, 2, 3, 2, 3, 2, 4]
+    assert div0.outcome == "error"
+    assert div0.result == "ZeroDivisionError"
+
+
+def test_runaway_loops_time_out():
+    fn = parse("def f(x, y):\n    a = 0\n    while a < 10:\n        a -= 1\n    return a\n")
+    assert all(t.outcome == "timeout" for t in run(fn))
+
+
+def test_generation_is_deterministic_and_executable():
+    a, b = generate(random.Random(7)), generate(random.Random(7))
+    assert source(a) == source(b)
+    assert len(run(a)) == 4
+
+
+def test_actions_edit_exactly_one_thing():
+    fn = parse("def f(x, y):\n    a = x + 3\n    if a < y:\n        a = 1\n    return a\n")
+    acts = enumerate_actions(fn)
+    kinds = {a.kind for a in acts}
+    assert {"const", "binop", "cmpop", "var", "delete"} <= kinds
+    for a in acts:
+        edited = source(apply(fn, a))
+        assert edited != source(fn)
+    assert source(fn).count("+") == 1  # original untouched
+    swap = next(a for a in acts if a.kind == "binop")
+    assert "x + 3" not in source(apply(fn, swap))
+
+
+def test_behaviour_is_compared_on_outputs():
+    fn = parse("def f(x, y):\n    a = x\n    return y\n")
+    delete_assign = next(a for a in enumerate_actions(fn) if a.kind == "delete")
+    dead = apply(fn, delete_assign)
+    assert "a = x" not in source(dead)
+    assert outputs(run(dead)) == outputs(run(fn))  # deleting dead code changes nothing observable
+    assert isinstance(delete_assign, Action)
+
+
+def test_value_buckets():
+    assert value_bucket(0) == 20
+    assert value_bucket(1) == 21
+    assert value_bucket(-1) == 19
+    assert value_bucket(10**9) == 40
+    assert value_bucket(None) == 41
+    assert value_bucket("x") == 42
+
+
+def test_graph_has_syntax_and_dataflow_edges():
+    g = to_graph(parse("def f(x, y):\n    a = x\n    return a\n"))
+    types = {EDGE_TYPES[t] for t in g.edge_type.tolist()}
+    assert {"child", "parent", "flow", "flow_rev"} <= types
+    assert g.edges.max() < g.num_nodes
+
+
+def test_poincare_maps_are_inverse_and_stay_in_the_ball():
+    v = torch.randn(100, 16)
+    x = expmap0(v * 0.3, c=1.0)
+    assert (x.norm(dim=-1) < 1).all()
+    assert torch.allclose(logmap0(x, 1.0), v * 0.3, atol=1e-4)
+    y = expmap0(torch.randn(100, 16) * 0.3, 1.0)
+    assert torch.allclose(distance(x, y, 1.0), distance(y, x, 1.0), atol=1e-4)
+    assert distance(x, x, 1.0).abs().max() < 1e-2
+    assert (mobius_add(x, y, 1.0).norm(dim=-1) < 1).all()
+
+
+def test_ssd_quadratic_form_equals_recurrence():
+    torch.manual_seed(0)
+    ssm = SelectiveSSM(32, heads=4, state=8)
+    u = torch.randn(3, 17, 32)
+    mask = torch.ones(3, 17, dtype=torch.bool)
+    mask[1, 9:] = False
+    assert torch.allclose(ssm(u, mask), ssm.forward_recurrent(u, mask), atol=1e-5)
+
+
+def test_sigreg_detects_collapse():
+    torch.manual_seed(0)
+    gaussian = sigreg(torch.randn(512, 32))
+    collapsed = sigreg(torch.ones(512, 32) * 0.5)
+    low_rank = sigreg(torch.randn(512, 2) @ torch.randn(2, 32))
+    assert gaussian < 0.2 * collapsed
+    assert gaussian < 0.2 * low_rank
+    assert effective_rank(torch.randn(512, 32)) > 25
+    assert effective_rank(torch.randn(512, 2) @ torch.randn(2, 32)) < 3
+
+
+def test_model_trains_on_a_tiny_dataset():
+    torch.manual_seed(0)
+    data = build(24, 4, seed=3)
+    model = LatentExecutionModel(32)
+    opt = torch.optim.Adam(model.parameters(), lr=3e-3)
+    b = collate(data)
+    losses = []
+    for _ in range(30):
+        s_x, nodes, s_obs = model.encode_context(b.graphs, b.base)
+        pred = model.predict(s_x, nodes, b.graphs[5], b.prog_idx, b.kind, b.node, b.new)
+        loss, _, _ = jepa_loss(pred, model.target(*b.targets), s_x, 0.02, s_obs)
+        opt.zero_grad()
+        loss.backward()
+        opt.step()
+        losses.append(float(loss.detach()))
+    assert pred.shape == (24 * 4, 32)
+    assert losses[-1] < losses[0]
+
+
+def test_two_edit_planning_ranks_one_and_two_edit_plans():
+    from hgcjepa.data import stack_traces
+    from hgcjepa.plan import execute, latent_beam, plan_repair
+
+    torch.manual_seed(0)
+    model = LatentExecutionModel(32).eval()
+    fn = parse("def f(x, y):\n    a = x + 3\n    b = a * y\n    return b\n")
+    e1 = next(a for a in enumerate_actions(fn) if a.kind == "const")
+    bug = apply(fn, e1)
+    goal = model.target(*stack_traces([run(fn)]))
+    plans = latent_beam(model, bug, goal, beam=2)
+    energies = [p.energy for p in plans]
+    assert energies == sorted(energies)
+    assert {len(p.edits) for p in plans} == {1, 2}
+    # Every one-edit plan is there, so the inverse edit (if the action space has it) can be found.
+    assert sum(len(p.edits) == 1 for p in plans) == len(enumerate_actions(bug))
+    assert execute(fn, ()) == outputs(run(fn))
+
+    ex = build(8, 8, seed=3)
+    r = plan_repair(model, ex, cases=3, beam=2, ks=(1, 5), samples=20)
+    assert r["plan_cases"] <= 3
+    for k in (1, 5):
+        assert 0 <= r[f"plan_at_{k}"] <= 1
+        assert 0 <= r[f"plan_random_at_{k}"] <= 1
+
+
+def test_rollout_chains_leave_one_edit_data_unchanged_and_train():
+    plain = build(12, 4, seed=5)
+    chained = build(12, 4, seed=5, rollouts=2)
+    assert [(e.src, e.actions) for e in plain] == [(e.src, e.actions) for e in chained]
+    assert all(len(e.chains) == 2 for e in chained)
+    i, _graph, a2, traces = chained[0].chains[0]
+    # The chain's traces are those of the program after both edits.
+    fn = apply(parse(chained[0].src), chained[0].actions[i])
+    assert [t.signature() for t in traces] == [t.signature() for t in run(apply(fn, a2))]
+
+    torch.manual_seed(0)
+    model = LatentExecutionModel(32)
+    opt = torch.optim.Adam(model.parameters(), lr=3e-3)
+    b = collate(chained)
+    assert collate(plain).chain is None
+    assert b.chain is not None
+    losses = []
+    for _ in range(30):
+        s_x, nodes, _ = model.encode_context(b.graphs, b.base)
+        pred = model.predict(s_x, nodes, b.graphs[5], b.prog_idx, b.kind, b.node, b.new)
+        roll = torch.nn.functional.mse_loss(model.rollout(pred, b.chain), model.target(*b.chain[5]))
+        opt.zero_grad()
+        roll.backward()
+        opt.step()
+        losses.append(float(roll.detach()))
+    assert model.rollout(pred, b.chain).shape == (24, 32)
+    assert losses[-1] < losses[0]
+
+
+def test_latent_rollout_planning_and_diversity_cap():
+    from hgcjepa.data import stack_traces
+    from hgcjepa.plan import Plan, diversify, latent_beam
+
+    torch.manual_seed(0)
+    model = LatentExecutionModel(32).eval()
+    fn = parse("def f(x, y):\n    a = x + 3\n    b = a * y\n    return b\n")
+    bug = apply(fn, next(a for a in enumerate_actions(fn) if a.kind == "const"))
+    goal = model.target(*stack_traces([run(fn)]))
+    observed = latent_beam(model, bug, goal, beam=2)
+    rolled = latent_beam(model, bug, goal, beam=2, rollout=True)
+    # Same plan space; only the two-edit energies change.
+    assert sorted(map(str, (p.edits for p in observed))) == sorted(map(str, (p.edits for p in rolled)))
+    one = {p.edits: p.energy for p in observed if len(p.edits) == 1}
+    assert all(abs(one[p.edits] - p.energy) < 1e-5 for p in rolled if len(p.edits) == 1)
+    a, b, c = (Action("const", i, 0) for i in range(3))
+    plans = [Plan((a,), 0), Plan((a, b), 1), Plan((a, c), 2), Plan((b,), 3), Plan((c, a), 4)]
+    assert [p.energy for p in diversify(plans, 3, max_per_first=1)] == [0, 3, 4]
+    assert [p.energy for p in diversify(plans, 3, None)] == [0, 1, 2]
+
+
+def test_edits_on_parsed_code_touch_one_operator():
+    # CPython's parser shares one ast.Add instance between every `+`; an edit must still change only one.
+    fn = parse("def f(x, y):\n    a = x + 1\n    b = a + y\n    return b\n")
+    first_add = next(a for a in enumerate_actions(fn) if a.kind == "binop")
+    edited = source(apply(fn, first_add))
+    assert edited.count("+") == 1, edited
+
+
+def test_hybrid_planner_runs_its_probes_first():
+    from hgcjepa.data import stack_traces
+    from hgcjepa.plan import hybrid_plans
+
+    torch.manual_seed(0)
+    model = LatentExecutionModel(32).eval()
+    fn = parse("def f(x, y):\n    a = x + 3\n    b = a * y\n    return b\n")
+    bug = apply(fn, next(a for a in enumerate_actions(fn) if a.kind == "const"))
+    plans = hybrid_plans(model, bug, model.target(*stack_traces([run(fn)])), probe=3)
+    assert all(len(p.edits) == 1 for p in plans[:3])
+    rest = [p.energy for p in plans[3:]]
+    assert rest == sorted(rest)
+    assert {p.edits[0] for p in plans if len(p.edits) == 2} == {p.edits[0] for p in plans[:3]}
+    assert sum(len(p.edits) == 1 for p in plans) == len(enumerate_actions(bug))
