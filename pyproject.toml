@@ -1,0 +1,55 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "hgcjepa"
+version = "0.3.0"
+description = "Small-scale reference implementation of a hierarchical graph-code JEPA that predicts program execution in latent space, with an honest evaluation."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "hgcjepa contributors" }]
+keywords = ["jepa", "world-model", "program-execution", "hyperbolic", "state-space-model", "machine-learning"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Science/Research",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+  "Typing :: Typed",
+]
+dependencies = ["torch>=2.1"]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+dev = ["pytest>=8", "ruff>=0.14", "build>=1.2"]
+
+[project.scripts]
+hgcjepa = "hgcjepa.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["hgcjepa"]
+
+[tool.hatch.build.targets.sdist]
+include = ["hgcjepa", "tests", "README.md", "LICENSE", "CITATION.cff", "CHANGELOG.md"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 140
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "C4", "RUF", "PERF", "PT", "NPY"]
+# E741: single-letter names (l, I) are the mathematical notation in the model code.
+ignore = ["E741", "RUF001", "RUF002", "RUF003"]
+
+[tool.ruff.format]
+quote-style = "double"
