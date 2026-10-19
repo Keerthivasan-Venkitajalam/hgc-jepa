@@ -1,0 +1,14 @@
+{
+  "plan_cases": 200,
+  "plan_cases_with_known_fix": 67,
+  "plan_mean_scored": 946.195,
+  "plan_beam": 8,
+  "plan_second_step": "hybrid (5 executed first edits)",
+  "plan_max_per_first": null,
+  "plan_at_1": 0.005,
+  "plan_random_at_1": 0.006583333333333335,
+  "plan_at_10": 0.09,
+  "plan_random_at_10": 0.05250781052909189,
+  "plan_at_50": 0.18,
+  "plan_random_at_50": 0.14085900779031368
+}
