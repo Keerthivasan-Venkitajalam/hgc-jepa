@@ -1,0 +1,39 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [0.3.0] - 2026-10-16
+
+### Added
+- Two-step latent rollout training (`--rollouts N`, `--rollout-weight`): the second edit of a chain is predicted from the first step's prediction, end to end. Chains come from a separate random stream, so the one-edit data and the published test set are unchanged.
+- Latent-rollout planning (`plan-eval --rollout`) and a cap on plans sharing a first edit (`--max-per-first`).
+- Hybrid planning (`plan-eval --hybrid N`): the N best first edits are run for real (within the same budget) and second edits are scored from their real executions. The only planner above random plans at k = 50 on every model (0.175–0.195 vs 0.141).
+- Two-step prediction metrics (`two_step_*`) on 800 held-out chains; `python -m hgcjepa.experiments --reevaluate` re-scores saved models.
+- Results for two rollout-trained seeds and the planning ablations (README, `runs/plan.json`).
+
+### Fixed
+- `apply()` edited every occurrence of an operator in parsed programs (CPython shares operator nodes), which corrupted the repair and planning evaluations and the `repair` command. All reported numbers were re-measured; the old planning numbers are kept in `runs/plan-v1-before-apply-fix.json`.
+
+## [0.2.0] - 2026-10-15
+
+### Added
+- Two-edit repair planning in latent space (`hgcjepa/plan.py`, `hgcjepa plan-eval`) with a budget-matched random baseline; results on 200 held-out bugs and two seeds are in the README (a negative result).
+- Packaging: hatchling build, `hgcjepa` command, typed marker, bundled weights in the wheel.
+- Ruff lint and format, CI on Python 3.10 to 3.13 (Linux) and 3.12 (Windows, macOS), CodeQL, OpenSSF Scorecard, Dependabot, PyPI release with trusted publishing and attestations, `CITATION.cff`.
+
+### Changed
+- `zip` calls whose inputs must have equal lengths now pass `strict=True`.
+
+## [0.1.0] - 2026-10-14
+
+### Added
+- First release: hyperbolic graph encoder, selective SSM with the SSD quadratic form, SIGReg-stabilised JEPA, evaluation suite and ablations.
+
+[Unreleased]: ../../compare/v0.3.0...HEAD
+[0.3.0]: ../../compare/v0.2.0...v0.3.0
+[0.2.0]: ../../compare/v0.1.0...v0.2.0
+[0.1.0]: ../../releases/tag/v0.1.0
