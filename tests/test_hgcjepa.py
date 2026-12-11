@@ -221,3 +221,41 @@ def test_hybrid_planner_runs_its_probes_first():
     assert rest == sorted(rest)
     assert {p.edits[0] for p in plans if len(p.edits) == 2} == {p.edits[0] for p in plans[:3]}
     assert sum(len(p.edits) == 1 for p in plans) == len(enumerate_actions(bug))
+
+
+def test_explainer_geometry_is_faithful():
+    import math
+
+    from hgcjepa.explain import R, disk_layout, geodesic, spearman
+
+    assert math.isclose(spearman([1, 2, 3, 4], [10, 20, 30, 45]), 1.0)
+    assert math.isclose(spearman([1, 2, 3, 4], [4, 3, 2, 1]), -1.0)
+    # Each point keeps its exact distance from the origin: |y| = tanh(|logmap0(y)|).
+    tangent = torch.randn(30, 16) * 1.5
+    points, dist = disk_layout(tangent)
+    for (x, y), v, d in zip(points, tangent.norm(dim=1).tolist(), dist, strict=True):
+        assert math.isclose(math.hypot(x, y), math.tanh(v), rel_tol=1e-6)
+        assert math.isclose(d, 2 * v, rel_tol=1e-6)
+        assert math.hypot(x, y) < 1
+    # Geodesics through the origin are straight; others are arcs orthogonal to the boundary.
+    assert "A" not in geodesic((0.5, 0.0), (-0.3, 0.0))
+    arc = geodesic((0.5, 0.1), (-0.2, 0.6))
+    assert arc.startswith(f"M{R + 10 + 0.5 * R:.1f},{R + 10 - 0.1 * R:.1f}A")
+
+
+def test_explainer_page_is_self_contained():
+    from hgcjepa.cli import describe, load_model, rank_repairs
+    from hgcjepa.explain import explain_html
+    from hgcjepa.programs import preorder
+
+    model, _ = load_model()
+    fn = parse("def f(x, y):\n    a = x + y\n    if a > 5:\n        b = a * 2\n    else:\n        b = a - 1\n    return b\n")
+    bug = apply(fn, next(a for a in enumerate_actions(fn) if a.kind == "binop"))
+    goal = run(fn)
+    ranked = rank_repairs(model, bug, goal)
+    page = explain_html(model, fn, bug, goal, ranked, describe=describe, k=5, title="t", model_note="n")
+    assert page.count('class="node"') == len(preorder(bug))
+    assert page.count('<circle class="fx"') + page.count('<circle class="ot"') == len(ranked)
+    assert "<script src" not in page
+    assert "<link" not in page
+    assert "http" not in page.split("<body>")[1]

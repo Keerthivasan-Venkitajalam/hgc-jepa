@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${title}</title>
+<style>
+:root{--bg:#fbfbfd;--card:#fff;--fg:#1d1d1f;--muted:#6e6e73;--faint:#aeaeb2;--hair:rgba(0,0,0,.08);--code:#f5f5f7;
+--blue:#0071e3;--good:#0aac23;--bad:#d70015;--hit:rgba(255,204,0,.2);--hitbar:#ffb000;--edge:rgba(60,60,67,.16);--ball:#f2f6fd;
+--d0:#84b9f3;--d1:#519ced;--d2:#257de0;--d3:#1b64be;--d4:#0f4a96;--shadow:0 1px 2px rgba(0,0,0,.04),0 8px 28px rgba(0,0,0,.06);color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--fg:#f5f5f7;--muted:#98989d;--faint:#636366;--hair:rgba(255,255,255,.1);--code:#0e0e10;
+--blue:#0a84ff;--good:#30d158;--bad:#ff453a;--hit:rgba(255,214,10,.12);--hitbar:#ffd60a;--edge:rgba(235,235,245,.14);--ball:#0d1626;
+--d0:#1757ac;--d1:#2370cd;--d2:#338ced;--d3:#6aabf1;--d4:#b6d5f8;--shadow:none}}
+*{box-sizing:border-box}html{-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;letter-spacing:-.01em}
+main{max-width:1120px;margin:0 auto;padding:64px 24px 96px}
+.eyebrow{color:var(--muted);font-size:13px;font-weight:600;margin:0 0 10px}
+h1{font:700 42px/1.08 -apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;letter-spacing:-.03em;margin:0}
+.lede{font-size:18px;color:var(--muted);max-width:760px;margin:14px 0 0}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:36px}
+.card{background:var(--card);border-radius:18px;box-shadow:var(--shadow);padding:22px 24px;min-width:0}
+.wide{grid-column:1/-1}
+h2{font-size:17px;letter-spacing:-.015em;margin:0 0 4px}
+.sub{color:var(--muted);font-size:13.5px;margin:0 0 16px}
+.code{background:var(--code);border-radius:12px;padding:10px 0;font:13px/1.7 ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;letter-spacing:0;overflow-x:auto}
+.code div{display:flex;padding-right:16px;min-width:max-content}.code .no{width:40px;padding-right:12px;text-align:right;color:var(--faint);flex:none}
+.code code{white-space:pre;font:inherit}.code .hit{background:var(--hit);box-shadow:inset 3px 0 0 var(--hitbar)}
+.code .was code{color:var(--muted);text-decoration:line-through}
+table.io{width:100%;border-collapse:collapse;margin-top:16px;font-size:13.5px;font-variant-numeric:tabular-nums}
+.io th{text-align:left;color:var(--muted);font-weight:500;font-size:12px;padding:0 0 6px}.io td{padding:7px 0;border-top:.5px solid var(--hair)}
+.io code{font:12.5px ui-monospace,"SF Mono",Menlo,Consolas,monospace}.io .bad{color:var(--bad);font-weight:600}
+.strip{width:100%;height:auto;overflow:visible}.strip .axis{stroke:var(--hair);stroke-width:1}.strip .topk{fill:var(--hit)}
+.strip .ot{fill:var(--faint)}.strip .fx{fill:var(--good);stroke:var(--card);stroke-width:2}.strip .tick{fill:var(--muted);font-size:11px}
+.strip circle{cursor:default}
+ol.top{list-style:none;margin:14px 0 0;padding:0}
+ol.top li{display:grid;grid-template-columns:28px 1fr auto 84px;gap:10px;align-items:center;padding:8px 6px;border-top:.5px solid var(--hair);border-radius:8px;font-size:13.5px}
+ol.top li:hover{background:var(--code)}ol.top .rk{color:var(--muted);font-variant-numeric:tabular-nums}
+ol.top code{font:12.5px ui-monospace,"SF Mono",Menlo,Consolas,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ol.top .en{color:var(--muted);font-variant-numeric:tabular-nums}ol.top .ok{color:var(--good);font-weight:600;font-size:12.5px;text-align:right}
+.diskwrap{display:grid;grid-template-columns:minmax(0,460px) 1fr;gap:28px;align-items:center}
+.disk{width:100%;height:auto}.disk .ball{fill:var(--ball);stroke:var(--hair)}.disk .ring{fill:none;stroke:var(--hair);stroke-dasharray:2 4}
+.disk .edge{fill:none;stroke:var(--edge);stroke-width:1.2}.disk .hit{fill:transparent}
+.disk .node circle:not(.hit){r:5.5;stroke:var(--card);stroke-width:1.5;transition:r .15s}
+.disk .node.on circle:not(.hit){r:8;stroke:var(--hitbar);stroke-width:3}
+.d0{fill:var(--d0);background:var(--d0)}.d1{fill:var(--d1);background:var(--d1)}.d2{fill:var(--d2);background:var(--d2)}.d3{fill:var(--d3);background:var(--d3)}.d4{fill:var(--d4);background:var(--d4)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:14px 0;font-size:13px;color:var(--muted)}.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.keys{display:flex;gap:16px;font-size:13px;color:var(--muted);margin:4px 0 6px}.keys i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.stat{font-size:30px;font-weight:700;letter-spacing:-.02em}
+#tip{position:fixed;pointer-events:none;z-index:9;max-width:380px;padding:8px 11px;border-radius:10px;background:rgba(29,29,31,.94);color:#fff;font-size:12.5px;line-height:1.4;opacity:0;transition:opacity .12s}
+footer{margin-top:48px;color:var(--muted);font-size:13px;border-top:.5px solid var(--hair);padding-top:16px}
+@media (max-width:860px){.grid,.diskwrap{grid-template-columns:1fr}h1{font-size:32px}}
+</style></head><body><main>
+<p class="eyebrow">hgcjepa · latent repair, step by step</p>
+<h1>${verdict}</h1>
+<p class="lede">${lede}</p>
+<div class="grid">
+<section class="card"><h2>The broken program</h2><p class="sub">The highlighted line is the edit that broke it; the original is struck through below it.</p>
+<div class="code">${code}</div>
+<table class="io"><tr><th>Input</th><th>Expected</th><th>Broken</th></tr>${io}</table></section>
+<section class="card"><h2>The model's ranking</h2><p class="sub">Every candidate edit, placed by the energy between its predicted execution and the goal. Lower is a closer match; hover a dot.</p>
+<div class="keys"><span><i style="background:var(--good)"></i>fixes the bug (found by running every edit)</span><span><i style="background:var(--faint)"></i>other edits</span></div>
+${strip}
+<ol class="top">${top}</ol></section>
+<section class="card wide"><h2>The program in hyperbolic space</h2><p class="sub">Each node of the syntax tree where the graph encoder puts it on the Poincaré disk. Distance from the centre is exact; the direction is a 2-D projection. Edges are hyperbolic geodesics. Hover a node, or an edit in the ranking to find the node it changes.</p>
+<div class="diskwrap"><div>${disk}</div><div><div class="legend">${legend}</div>
+<p class="sub" style="margin:0">Rank correlation between a node's depth in the tree and its hyperbolic distance from the origin, over ${n} nodes:</p>
+<p class="stat">${rho}</p>
+<p class="sub">Hyperbolic space has room for trees: a hierarchy embeds with depth growing outward. A value near +1 means this encoder learned that layout for this program; near 0, it did not (the README's ablation found a flat encoder does as well at this scale).</p></div></div></section>
+</div>
+<footer>${note}</footer>
+</main>
+<div id="tip" role="tooltip"></div>
+<script type="application/json" id="stats">${stats}</script>
+<script>
+const tip = document.getElementById('tip');
+for (const el of document.querySelectorAll('[data-tip]')) {
+  el.addEventListener('mousemove', (e) => { tip.textContent = el.dataset.tip; tip.style.opacity = 1; tip.style.left = (e.clientX + 14) + 'px'; tip.style.top = (e.clientY + 14) + 'px'; });
+  el.addEventListener('mouseleave', () => (tip.style.opacity = 0));
+}
+const mark = (n, on) => { const g = document.getElementById('n' + n); if (g) g.classList.toggle('on', on); };
+for (const el of document.querySelectorAll('[data-node]')) {
+  el.addEventListener('mouseenter', () => mark(el.dataset.node, true));
+  el.addEventListener('mouseleave', () => mark(el.dataset.node, false));
+}
+</script></body></html>

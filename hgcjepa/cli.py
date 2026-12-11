@@ -169,8 +169,9 @@ def chance(n: int, good: int, k: int) -> float:
 
 
 def cmd_demo(args) -> int:
-    model, _ = load_model(args.model)
-    rng = random.Random(args.seed)
+    model, meta = load_model(args.model)
+    seed = args.seed if args.seed is not None else random.randrange(10_000)
+    rng = random.Random(seed)
     while True:
         fn = generate(rng)
         base = run(fn)
@@ -180,10 +181,31 @@ def cmd_demo(args) -> int:
         if breaking:
             break
     bug = apply(fn, rng.choice(breaking))
-    print("A random program (from a seed not used in training):\n")
+    print(f"A random program (seed {seed}, not used in training):\n")
     print("\n".join("    " + line for line in source(fn).splitlines()))
     print(f"\nOne edit breaks it:  {describe_change(fn, bug)}\n")
-    return report(model, bug, base, args.k)
+    code = report(model, bug, base, args.k)
+    if args.html:
+        write_html(args.html, model, meta, fn, bug, base, args.k, f"Latent repair, seed {seed}")
+    return code
+
+
+def write_html(path: str, model, meta: dict, original, bug, goal_traces, k: int, title: str) -> None:
+    from .explain import explain_html
+    from .model import count_parameters
+
+    ranked = rank_repairs(model, bug, goal_traces)
+    if not ranked:
+        return
+    a = meta.get("args", {})
+    note = (
+        f"Model: {count_parameters(model):,} parameters, {'Euclidean' if a.get('euclidean') else 'hyperbolic'} graph encoder, "
+        f"trained on {a.get('programs', '?')} generated programs. At this scale, latent repair beats random picks only modestly "
+        "(see the README's results), so expect misses."
+    )
+    page = explain_html(model, original, bug, goal_traces, ranked, describe=describe, k=k, title=title, model_note=note)
+    Path(path).write_text(page, encoding="utf-8")
+    print(f"\nWrote {path}")
 
 
 def describe_change(a: ast.FunctionDef, b: ast.FunctionDef) -> str:
@@ -197,10 +219,13 @@ def describe_change(a: ast.FunctionDef, b: ast.FunctionDef) -> str:
 
 
 def cmd_repair(args) -> int:
-    model, _ = load_model(args.model)
+    model, meta = load_model(args.model)
     bug = read_function(args.buggy)
     good = read_function(args.reference)
-    return report(model, bug, run(good), args.k)
+    code = report(model, bug, run(good), args.k)
+    if args.html:
+        write_html(args.html, model, meta, good, bug, run(good), args.k, f"Latent repair of {Path(args.buggy).name}")
+    return code
 
 
 def cmd_plan_eval(argv: list[str]) -> int:
@@ -256,14 +281,16 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="hgcjepa", description="Latent execution world model: plan code edits without running them.")
     sub = ap.add_subparsers(dest="cmd", required=True)
     d = sub.add_parser("demo", help="break a random program and let the model propose repairs")
-    d.add_argument("--seed", type=int, default=7)
+    d.add_argument("--seed", type=int, help="pick the program (default: random; the seed is printed)")
     d.add_argument("--k", type=int, default=5)
     d.add_argument("--model", help="model.pt from `hgcjepa train` (default: the bundled main model)")
+    d.add_argument("--html", metavar="PATH", help="also write an interactive page: ranking, energies and the Poincaré-disk view")
     r = sub.add_parser("repair", help=f"rank one-edit repairs of a function f({', '.join(PARAMS)}) toward a reference")
     r.add_argument("buggy")
     r.add_argument("--reference", required=True, help="a correct version; its behaviour on the test inputs is the goal")
     r.add_argument("--k", type=int, default=5)
     r.add_argument("--model")
+    r.add_argument("--html", metavar="PATH", help="also write an interactive page (see demo --html)")
     sub.add_parser("train", help="train a model (see `hgcjepa train --help`)")
     sub.add_parser("experiments", help="main run, second seed and ablations")
     sub.add_parser("plan-eval", help="two-edit repair planning in latent space vs random plans (see `hgcjepa plan-eval --help`)")
