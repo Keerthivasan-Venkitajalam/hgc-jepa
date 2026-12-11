@@ -7,7 +7,11 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- `hgcjepa demo --html` and `hgcjepa repair --html`: a self-contained page with the broken program, the model's energy for every candidate edit (real fixes marked), and the syntax tree on the Poincaré disk (exact distances, geodesic edges, depth–distance rank correlation).
 - README figures: an architecture diagram, the main model against chance on all six measures, and the ablations as small multiples, each in light and dark. `python scripts/figures.py` redraws them from `runs/summary.json` (standard library only), so they cannot drift from the tables.
+
+### Changed
+- `hgcjepa demo` picks a random program by default and prints its seed. The old default (7) happened to be a success, which overstated how often repair works.
 
 ## [0.3.0] - 2026-10-16
 
