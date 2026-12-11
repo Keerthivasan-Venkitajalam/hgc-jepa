@@ -4,6 +4,11 @@ A reference implementation of the architecture in the "Latent Execution Paradigm
 
 The notes describe an agent that plans code edits in a learned latent space instead of generating and running code. The model encodes a program as a graph, encodes an edit as an action, and predicts the embedding of the program's execution after the edit. This repository builds exactly that loop end to end and measures what it can and cannot do.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/architecture-dark.svg">
+  <img alt="Architecture: a program graph and its observed execution are encoded and fused into a context state; an edit is encoded as an action; the predictor maps both to a predicted next state, compared by energy with the real post-edit execution encoded by the same trace encoder." src="docs/architecture-light.svg" width="900">
+</picture>
+
 ## What is implemented
 
 | Component in the notes | Here |
@@ -25,6 +30,18 @@ Deliberate substitutions, because the originals need large models:
 ## Results
 
 All numbers are on a held-out test set of 400 programs × 8 edits that was not used for tuning (tuning used a separate validation set). CPU only; `python -m hgcjepa.experiments` reproduces them (about an hour).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/results-dark.svg">
+  <img alt="The main model against chance: flags impossible executions 0.99 (chance 0.5), predicts crashes 0.82 (0.5), predicts behaviour change 0.70 (0.5), fixes the bug within its top 10 edits 0.31 (random 0.23), within its top 5 0.20 (random 0.13), picks the right execution first 0.25 (chance 0.14)." src="docs/results-light.svg" width="820">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/ablations-dark.svg">
+  <img alt="Ablations: removing SIGReg drops impossible-execution detection from 0.97 to 0.66 and two-step prediction from 0.38 to 0.03; removing the observed execution (code only) also hurts; the Euclidean encoder matches the hyperbolic one." src="docs/ablations-light.svg" width="820">
+</picture>
+
+<sub>Drawn from `runs/summary.json` by `python scripts/figures.py`; every number is also in the table below.</sub>
 
 | run | rank@1 | chance | MRR | change AUC | crash AUC | VoE AUC | eff. rank /64 | repair@5 | random@5 | repair@10 | random@10 | 2-step@1 rollout | 2-step@1 observed |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|

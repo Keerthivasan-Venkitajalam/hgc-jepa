@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- README figures: an architecture diagram, the main model against chance on all six measures, and the ablations as small multiples, each in light and dark. `python scripts/figures.py` redraws them from `runs/summary.json` (standard library only), so they cannot drift from the tables.
+
 ## [0.3.0] - 2026-10-16
 
 ### Added
