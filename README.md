@@ -125,7 +125,7 @@ Real repositories and real bugs (e.g. SWE-bench-style tasks) rather than random 
 ```bash
 pip install torch --index-url https://download.pytorch.org/whl/cpu   # CPU build; any torch >= 2.1 works
 pip install -e ".[dev]"                # the package, the `hgcjepa` command, pytest, ruff, build
-python -m pytest                       # 15 unit tests (SSD = recurrence, SIGReg detects collapse, tracing, Poincaré maps, rollouts, planning, …)
+python -m pytest                       # 18 unit tests (SSD = recurrence, SIGReg detects collapse, tracing, Poincaré maps, rollouts, planning, …)
 ruff check . && ruff format --check .  # lint and formatting, as in CI
 python -m hgcjepa.train                # main run, ~15 min on CPU; writes runs/main/metrics.json
 python -m hgcjepa.experiments          # main ×2 seeds, rollout ×2 seeds, ablations (resumes finished runs); writes runs/summary.md
@@ -135,6 +135,30 @@ python -m hgcjepa.cli plan-eval --model runs/main-rollout/model.pt --rollout   #
 ```
 
 `python -m hgcjepa.train --help` lists options (`--lam 0` disables SIGReg, `--euclidean`, `--code-only`, sizes, epochs).
+
+## See one repair, step by step
+
+```bash
+hgcjepa demo --html repair.html      # a random held-out program (the seed is printed; --seed N to repeat one)
+hgcjepa repair bug.py --reference good.py --html repair.html
+```
+
+The page shows four things:
+- the broken program, with the line that changed;
+- the expected and actual outputs;
+- the model's energy for every candidate edit, with the edits that really fix the bug marked (found by running all of them);
+- the program's syntax tree where the graph encoder places it on the Poincaré disk.
+
+Each node keeps its exact hyperbolic distance from the origin; only its direction is a 2-D projection. Parent–child edges are drawn as true geodesics. Hovering an edit highlights the node it changes.
+
+The page also reports the rank correlation between node depth and distance from the origin. For the main model it is near zero: the encoder does not lay programs out as hyperbolic trees, which matches the flat-encoder ablation above.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/explainer-dark.png">
+  <img alt="The repair explainer: the broken program with its changed line, the expected and broken outputs, and the model's ranking of all 154 candidate edits with the real fixes marked." src="docs/explainer-light.png" width="900">
+</picture>
+
+<sub>Seed 7, one of the successes: across 13 seeds, the bundled model found a fix in its top 5 for 3 of them (repair@5 is 0.20 over 143 held-out bugs).</sub>
 
 ## Layout
 
@@ -149,6 +173,7 @@ hgcjepa/evaluate.py    metrics
 hgcjepa/experiments.py runs and summary table
 hgcjepa/plan.py        two-edit latent planning (beam search, observed or latent-rollout second step) and its evaluation
 hgcjepa/cli.py         demo, repair, plan-eval
+hgcjepa/explain.py     the --html repair page (template: explain.html)
 ```
 
 ## Contributing, security and conduct
