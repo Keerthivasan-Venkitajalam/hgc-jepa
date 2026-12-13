@@ -27,7 +27,7 @@ Results in the README come from `python -m hgcjepa.experiments` and `hgcjepa pla
 - One topic per pull request, with a test that fails before your change and passes after it.
 - Describe what changed and why in plain words; link the issue it fixes.
 - Update `CHANGELOG.md` under **Unreleased** for anything a user would notice.
-- Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `test:`, `chore:` …).
+- Commit messages say what changes, in one plain sentence.
 - Sign off every commit (`git commit -s`). By signing off you certify the [Developer Certificate of Origin](https://developercertificate.org/): you wrote the change or have the right to submit it under this project's licence.
 
 ## Reporting bugs and asking for features
