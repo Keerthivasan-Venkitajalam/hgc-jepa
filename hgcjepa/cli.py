@@ -2,6 +2,7 @@
 
 hgcjepa demo [--seed 7] [--k 5]           break a random program, let the model propose repairs
 hgcjepa repair BUGGY.py --reference GOOD.py [--k 5]
+hgcjepa live [--out page.html]            the model in a web page: break a program, watch it rank every repair
 hgcjepa train [train options]             same as python -m hgcjepa.train
 hgcjepa experiments                       main run, second seed and ablations
 hgcjepa plan-eval [--model M] [--cases 200] [--beam 8] [--rollout] [--max-per-first N] [--hybrid N]
@@ -16,6 +17,7 @@ import difflib
 import json
 import random
 import sys
+import webbrowser
 from dataclasses import dataclass
 from importlib import resources
 from pathlib import Path
@@ -228,6 +230,17 @@ def cmd_repair(args) -> int:
     return code
 
 
+def cmd_live(args) -> int:
+    from .live import live_html
+
+    out = Path(args.out)
+    out.write_text(live_html(*load_model(args.model)), encoding="utf-8", newline="\n")
+    print(f"Wrote {out} ({out.stat().st_size / 1e6:.1f} MB, works offline)")
+    if args.open:
+        webbrowser.open(out.resolve().as_uri())
+    return 0
+
+
 def cmd_plan_eval(argv: list[str]) -> int:
     from .plan import plan_repair
     from .train import dataset
@@ -291,11 +304,15 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--k", type=int, default=5)
     r.add_argument("--model")
     r.add_argument("--html", metavar="PATH", help="also write an interactive page (see demo --html)")
+    v = sub.add_parser("live", help="write the model as a self-contained web page and open it")
+    v.add_argument("--out", default="hgcjepa-live.html", metavar="PATH")
+    v.add_argument("--model", help="model.pt from `hgcjepa train` (default: the bundled main model)")
+    v.add_argument("--no-open", dest="open", action="store_false", help="only write the file")
     sub.add_parser("train", help="train a model (see `hgcjepa train --help`)")
     sub.add_parser("experiments", help="main run, second seed and ablations")
     sub.add_parser("plan-eval", help="two-edit repair planning in latent space vs random plans (see `hgcjepa plan-eval --help`)")
     args = ap.parse_args(argv)
-    return cmd_demo(args) if args.cmd == "demo" else cmd_repair(args)
+    return {"demo": cmd_demo, "repair": cmd_repair, "live": cmd_live}[args.cmd](args)
 
 
 if __name__ == "__main__":

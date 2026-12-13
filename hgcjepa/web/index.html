@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; worker-src blob:">
+<title>H-GC-JEPA, live</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Can a network fix a bug without running the code?</h1>
+    <p>Sometimes. Break this program and a small neural network, running right here in your browser, ranks every possible one-step repair by imagining what each would do. Then the page runs them all to show where it was right.</p>
+  </header>
+
+  <div class="bench">
+    <section class="card" aria-labelledby="h-program">
+      <div class="bar">
+        <h2 id="h-program">The program</h2>
+        <button id="undo" class="btn">Undo</button>
+        <button id="write" class="btn">Write your own</button>
+        <button id="new" class="btn main">New program</button>
+      </div>
+      <p class="sub" id="hint">Click any number, operator or variable to change it.</p>
+      <div id="code" class="code"></div>
+      <div id="editor" hidden>
+        <textarea id="text" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Your program" aria-describedby="problem"></textarea>
+        <p id="problem" role="status"></p>
+        <div class="bar end"><button type="button" id="cancel" class="btn">Cancel</button><button type="button" id="use" class="btn main">Use this program</button></div>
+      </div>
+      <table>
+        <thead><tr><th>Call</th><th>Should return</th><th>Returns</th></tr></thead>
+        <tbody id="io"></tbody>
+      </table>
+    </section>
+
+    <section class="card" aria-labelledby="verdict">
+      <h2 id="verdict" class="verdict" aria-live="polite"></h2>
+      <p class="sub" id="detail"></p>
+      <div id="ranking">
+        <svg id="strip" viewBox="0 0 640 98" role="img" aria-label="Every edit, placed by how close its imagined result is to the goal"></svg>
+        <p class="ends"><span>closest to the goal</span><span>furthest (log scale)</span></p>
+        <p class="keys"><span><i class="good"></i>really fixes it</span><span><i class="other"></i>does not</span></p>
+        <ol id="top"></ol>
+      </div>
+      <button id="break" class="btn main" hidden>Break it for me</button>
+    </section>
+  </div>
+
+  <section class="card" aria-labelledby="h-contest">
+    <div class="contest">
+      <div>
+        <h2 id="h-contest">Is it better than luck?</h2>
+        <p class="sub">One program proves nothing. Break 200 of them and compare: how often is a real fix among the network’s first five guesses, and how often among five random ones?</p>
+        <button id="contest" class="btn main">Break 200 programs</button>
+        <p class="sub" id="contest-note" role="status"></p>
+      </div>
+      <svg id="race" viewBox="0 0 560 250" role="img" aria-label="Share of bugs fixed within five tries, network against luck"></svg>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-disk">
+    <div class="space">
+      <svg id="disk" viewBox="0 0 440 440" role="img" aria-label="The program's syntax tree on the Poincaré disk"></svg>
+      <div>
+        <h2 id="h-disk">How the network sees the code</h2>
+        <p class="sub">Every part of the program’s syntax tree, where the network places it in hyperbolic space. Distance from the centre is exact, direction is a flat projection, and the curves are that space’s straight lines. Change the program and watch it rearrange.</p>
+        <p class="keys" id="depths"></p>
+        <p class="stat" id="rho"></p>
+        <p class="sub">is how well depth in the tree matches distance from the centre, from −1 to 1. Near 1, the network has laid the code out as a hierarchy. It mostly has not, and in the project’s tests a flat layout worked as well.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p id="about"></p>
+  </footer>
+</main>
+<div id="menu" role="menu" hidden></div>
+<div id="tip" role="tooltip"></div>
+<script type="application/json" id="data">/*DATA*/</script>
+<script type="text/plain" id="engine">/*ENGINE*/</script>
+<script type="module">
+/*SCRIPT*/
+</script>
+</body>
+</html>
