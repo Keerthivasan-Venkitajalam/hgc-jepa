@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "hgcjepa"
-version = "0.3.0"
+version = "0.4.0"
 description = "Small-scale reference implementation of a hierarchical graph-code JEPA that predicts program execution in latent space, with an honest evaluation."
 readme = "README.md"
 requires-python = ">=3.10"

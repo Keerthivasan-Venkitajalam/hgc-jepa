@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-13
+
 ### Added
 - `hgcjepa live`: the trained model as one offline web page. Change or write a program, and it ranks every one-edit repair as you go, then runs them all to mark the real fixes. It can also break 200 programs and compare the model with luck. The page runs a JavaScript port of the interpreter, graph builder and network, tested against CPython and PyTorch.
 - One-edit repair measured on 6,000 fresh programs for four models (`runs/repair-6000.json`, `scripts/repair_many.mjs`), where the published test used 143.
