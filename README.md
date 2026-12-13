@@ -66,6 +66,20 @@ What the columns measure:
 - **repair@k**: break a program with one edit, then pick the k repair edits whose predicted state is closest to the original's, and execute only those. Success = one of them restores the original behaviour. 150 cases, 143 solvable with one edit, about 163 candidate edits each; random@k is the expected success of k random picks.
 - **2-step@1**: apply two edits without running anything and predict the execution afterwards; success = the true post-edit embedding is the nearest of 64 (chance 0.016), over 800 held-out two-edit chains. *rollout*: the second step is conditioned on the first step's predicted execution; *observed*: on the unedited program's real execution, as the original planner did.
 
+### Repair on 6,000 programs
+
+The repair columns above rest on 143 bugs, which leaves a margin of about ±0.07: too wide to tell a small advantage from none. The browser port (below) runs the same model fast enough to settle it. Every model got the same 6,000 fresh random programs, each broken by one edit that another single edit can fix (about 168 candidate edits each). ± is the 95% margin.
+
+| model | repair@1 | repair@5 | repair@10 |
+|---|---|---|---|
+| main | 0.051 ± 0.006 | 0.184 ± 0.010 | 0.290 ± 0.011 |
+| main, second seed | 0.044 ± 0.005 | 0.154 ± 0.009 | 0.269 ± 0.011 |
+| main + rollout loss | 0.054 ± 0.006 | 0.188 ± 0.010 | 0.283 ± 0.011 |
+| main + rollout loss, second seed | 0.055 ± 0.006 | 0.175 ± 0.010 | 0.275 ± 0.011 |
+| random picks | 0.027 | 0.122 | 0.221 |
+
+Every model beats random picks, both seeds included, by far more than the margin: 1.6–2× at the first guess, 1.3–1.5× within five and 1.2–1.3× within ten. The advantage is real and small. `runs/repair-6000.json` has the numbers; `scripts/repair_many.mjs` reproduces them (about two minutes per model on a laptop). These programs all run cleanly before they are broken, while the 143 above only had to run on half of the test inputs, so the two sets differ slightly.
+
 ### What this says about the design notes' claims
 
 | Claim in the notes | Result at this scale |
@@ -74,7 +88,7 @@ What the columns measure:
 | SIGReg alone stabilises training (LeWorldModel) | **Supported, with a twist.** No EMA, stop-gradient or frozen encoder was needed. Removing SIGReg hurt every metric (VoE 0.98 → 0.66). But the embeddings did not collapse without it (effective rank went *up*); SIGReg mattered by shaping a useful geometry, not by preventing collapse in this setup. |
 | Hyperbolic geometry is needed for code hierarchies | **Not supported here.** The Euclidean encoder matched or beat the hyperbolic one on every prediction metric (ranking, change, crash, VoE). It did worse on latent repair (0.14 vs 0.19 at k = 5), but that is about 7 of 129 cases, within noise for one seed. Programs this small have shallow trees; deep repositories might differ. |
 | Mamba-2 state-space duality | **Verified mathematically**: the quadratic SSD form equals the linear recurrence (test `test_ssd_quadratic_form_equals_recurrence`), and switching to it cut a training step from about 3 s to 0.65 s on CPU. |
-| Plan thousands of edits in latent space instead of running code | **Weakly supported for one edit, not for two.** One-edit repair beats random picks (main: 0.20 vs 0.13 at k = 5, 0.31 vs 0.23 at k = 10), but the second seed is barely above random. For two-edit bugs (below), pure latent planning at best matches random plans at k = 50; mixing in a few real executions (hybrid) beats them on every model. Latent prediction works as a ranking aid, not as a replacement for running code. |
+| Plan thousands of edits in latent space instead of running code | **Weakly supported for one edit, not for two.** One-edit repair beats random picks on every model and seed (0.15–0.19 vs 0.12 at k = 5 over 6,000 programs), a real but small advantage. For two-edit bugs (below), pure latent planning at best matches random plans at k = 50; mixing in a few real executions (hybrid) beats them on every model. Latent prediction works as a ranking aid, not as a replacement for running code. |
 | Execution-grounded prediction avoids hallucination and reward hacking | **Not tested.** This setup has no generator to hallucinate. Energy-based mismatch detection does work well (VoE). |
 | Observing the current execution helps | Removing the observed execution from the context (code only) cut ranking to 0.19, VoE to 0.88 and two-step prediction from about 0.4 to 0.12. |
 | Multi-step rollouts in latent space (LeWM / TD-JEPA style) | **Mostly a property of the model already; training on rollouts adds little.** A one-edit model already predicts the state after two edits well (0.44 of 64, chance 0.016). A two-step rollout loss raises that slightly (0.47 / 0.43 vs 0.45 / 0.42 for two seeds) and improves cosine fidelity, but costs crash prediction (AUC 0.82 → 0.75 on both seeds). |
@@ -135,6 +149,23 @@ python -m hgcjepa.cli plan-eval --model runs/main-rollout/model.pt --rollout   #
 ```
 
 `python -m hgcjepa.train --help` lists options (`--lam 0` disables SIGReg, `--euclidean`, `--code-only`, sizes, epochs).
+
+## Try it in the browser
+
+```bash
+hgcjepa live        # writes hgcjepa-live.html (2.7 MB) and opens it
+```
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/live-dark.png">
+  <img alt="The live page: a program with one broken line highlighted, the network's ranking of every possible repair with the real fixes marked, and its five best guesses." src="docs/live-light.png" width="900">
+</picture>
+
+<sub>One of its better moments: a real fix is among its first five guesses 18% of the time.</sub>
+
+Click any number, operator or variable to change it, or write your own program, and the model ranks every one-edit repair as you go. The page then runs all of them, to show which really work. It can also break 200 random programs and compare the model with luck, and it draws the program's syntax tree on the Poincaré disk.
+
+This is the real model, not a recording: `hgcjepa/web` is a plain-JavaScript port of the language, the tracer, the graph builder and the forward pass. `tests/test_web.py` holds it to the original. The traces, edits and graphs must be identical to CPython's, and the energies must match PyTorch's (both in double precision) to 1e-7. The file works offline and its security policy blocks every network request.
 
 ## See one repair, step by step
 
