@@ -1,0 +1,54 @@
+{
+  "main": {
+    "programs": 6000,
+    "mean_edits": 167.5817,
+    "repair_at_1": 0.051,
+    "margin_95_at_1": 0.0056,
+    "random_at_1": 0.0267,
+    "repair_at_5": 0.184,
+    "margin_95_at_5": 0.0098,
+    "random_at_5": 0.1221,
+    "repair_at_10": 0.2897,
+    "margin_95_at_10": 0.0115,
+    "random_at_10": 0.2212
+  },
+  "main, second seed": {
+    "programs": 6000,
+    "mean_edits": 167.5817,
+    "repair_at_1": 0.044,
+    "margin_95_at_1": 0.0052,
+    "random_at_1": 0.0267,
+    "repair_at_5": 0.1545,
+    "margin_95_at_5": 0.0091,
+    "random_at_5": 0.1221,
+    "repair_at_10": 0.2688,
+    "margin_95_at_10": 0.0112,
+    "random_at_10": 0.2212
+  },
+  "main + rollout loss": {
+    "programs": 6000,
+    "mean_edits": 167.5817,
+    "repair_at_1": 0.0542,
+    "margin_95_at_1": 0.0057,
+    "random_at_1": 0.0267,
+    "repair_at_5": 0.1877,
+    "margin_95_at_5": 0.0099,
+    "random_at_5": 0.1221,
+    "repair_at_10": 0.2828,
+    "margin_95_at_10": 0.0114,
+    "random_at_10": 0.2212
+  },
+  "main + rollout loss, second seed": {
+    "programs": 6000,
+    "mean_edits": 167.5817,
+    "repair_at_1": 0.0548,
+    "margin_95_at_1": 0.0058,
+    "random_at_1": 0.0267,
+    "repair_at_5": 0.1752,
+    "margin_95_at_5": 0.0096,
+    "random_at_5": 0.1221,
+    "repair_at_10": 0.2748,
+    "margin_95_at_10": 0.0113,
+    "random_at_10": 0.2212
+  }
+}

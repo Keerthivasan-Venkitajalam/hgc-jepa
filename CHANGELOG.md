@@ -7,10 +7,13 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- `hgcjepa live`: the trained model as one offline web page. Change or write a program, and it ranks every one-edit repair as you go, then runs them all to mark the real fixes. It can also break 200 programs and compare the model with luck. The page runs a JavaScript port of the interpreter, graph builder and network, tested against CPython and PyTorch.
+- One-edit repair measured on 6,000 fresh programs for four models (`runs/repair-6000.json`, `scripts/repair_many.mjs`), where the published test used 143.
 - `hgcjepa demo --html` and `hgcjepa repair --html`: a self-contained page with the broken program, the model's energy for every candidate edit (real fixes marked), and the syntax tree on the Poincaré disk (exact distances, geodesic edges, depth–distance rank correlation).
 - README figures: an architecture diagram, the main model against chance on all six measures, and the ablations as small multiples, each in light and dark. `python scripts/figures.py` redraws them from `runs/summary.json` (standard library only), so they cannot drift from the tables.
 
 ### Changed
+- The README no longer calls the second seed's repair "barely above random". Over 6,000 programs both seeds beat random picks by far more than the margin of error (0.18 and 0.15 vs 0.12 at k = 5).
 - `hgcjepa demo` picks a random program by default and prints its seed. The old default (7) happened to be a success, which overstated how often repair works.
 
 ### Fixed
