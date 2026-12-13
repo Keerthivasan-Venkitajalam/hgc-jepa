@@ -570,6 +570,21 @@ footer p {
   max-width: 780px;
   margin: 0;
 }
+/* on a short screen or in a frame, get to the program sooner */
+@media (max-height: 820px) and (min-width: 521px) {
+  main {
+    padding-top: 30px;
+  }
+  h1 {
+    font-size: 32px;
+    max-width: none;
+  }
+  header p {
+    max-width: 860px;
+    margin: 8px 0 4px;
+    font-size: 15px;
+  }
+}
 @media (max-width: 860px) {
   .bench,
   .contest,
