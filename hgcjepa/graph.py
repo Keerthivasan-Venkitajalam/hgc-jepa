@@ -8,7 +8,7 @@ from itertools import pairwise
 
 import torch
 
-from .programs import BINOPS, CMPOPS, SLOTS, preorder, value_bucket
+from .programs import BINOPS, CMPOPS, SLOTS, tree, value_bucket
 
 NODE_TYPES = [
     "FunctionDef",
@@ -54,10 +54,9 @@ class Graph:
 
 
 def to_graph(fn: ast.FunctionDef) -> Graph:
-    nodes = preorder(fn)
-    index = {id(n): i for i, n in enumerate(nodes)}
+    nodes = tree(fn)
     types, tokens = [], []
-    for n in nodes:
+    for n, _ in nodes:
         types.append(NODE_TYPE_ID.get(type(n).__name__, UNKNOWN_TYPE))
         if isinstance(n, ast.Name):
             tokens.append(TOKEN_VAR + (SLOTS.index(n.id) if n.id in SLOTS else len(SLOTS)))
@@ -75,24 +74,23 @@ def to_graph(fn: ast.FunctionDef) -> Graph:
         dst.append(b)
         et.append(EDGE_TYPES.index(t))
 
-    for n in nodes:
-        children = list(ast.iter_child_nodes(n))
+    for i, (_, children) in enumerate(nodes):
         for c in children:
-            add(index[id(n)], index[id(c)], "child")
-            add(index[id(c)], index[id(n)], "parent")
+            add(i, c, "child")
+            add(c, i, "parent")
         for a, b in pairwise(children):
-            add(index[id(a)], index[id(b)], "next")
-            add(index[id(b)], index[id(a)], "prev")
+            add(a, b, "next")
+            add(b, a, "prev")
 
     # Data flow: each read of a variable links to the latest earlier write in program order.
-    last_write: dict[str, int] = {a.arg: index[id(a)] for a in fn.args.args}
-    for n in nodes:
+    last_write: dict[str, int] = {n.arg: i for i, (n, _) in enumerate(nodes) if isinstance(n, ast.arg)}
+    for i, (n, _) in enumerate(nodes):
         if isinstance(n, ast.Name):
             if isinstance(n.ctx, ast.Store):
-                last_write[n.id] = index[id(n)]
+                last_write[n.id] = i
             elif n.id in last_write:
-                add(last_write[n.id], index[id(n)], "flow")
-                add(index[id(n)], last_write[n.id], "flow_rev")
+                add(last_write[n.id], i, "flow")
+                add(i, last_write[n.id], "flow_rev")
 
     return Graph(
         torch.tensor(types, dtype=torch.long),

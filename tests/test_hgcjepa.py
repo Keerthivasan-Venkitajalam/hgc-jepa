@@ -73,6 +73,17 @@ def test_graph_has_syntax_and_dataflow_edges():
     assert g.edges.max() < g.num_nodes
 
 
+def test_parsed_and_generated_programs_have_the_same_graph():
+    # CPython's parser shares one Load object between all variable reads; looking nodes up by
+    # identity gave every read in a parsed program an edge to the last Load in the program.
+    for seed in range(20):
+        fn = generate(random.Random(seed))
+        a, b = to_graph(fn), to_graph(parse(source(fn)))
+        assert a.node_type.tolist() == b.node_type.tolist()
+        assert a.edges.tolist() == b.edges.tolist()
+        assert a.edge_type.tolist() == b.edge_type.tolist()
+
+
 def test_poincare_maps_are_inverse_and_stay_in_the_ball():
     v = torch.randn(100, 16)
     x = expmap0(v * 0.3, c=1.0)

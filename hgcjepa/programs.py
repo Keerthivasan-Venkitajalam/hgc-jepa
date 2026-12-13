@@ -129,16 +129,23 @@ class Action:
 ACTION_KINDS = ["const", "binop", "cmpop", "var", "delete"]
 
 
-def preorder(fn: ast.AST) -> list[ast.AST]:
-    out = []
+def tree(fn: ast.AST) -> list[tuple[ast.AST, list[int]]]:
+    """Every node in pre-order with the positions of its children. Positions, not identities: CPython's
+    parser puts one shared Load object under every variable read, so `id(node)` does not tell nodes apart."""
+    out: list[tuple[ast.AST, list[int]]] = []
 
-    def walk(n):
-        out.append(n)
-        for c in ast.iter_child_nodes(n):
-            walk(c)
+    def walk(n) -> int:
+        at, kids = len(out), []
+        out.append((n, kids))
+        kids += [walk(c) for c in ast.iter_child_nodes(n)]
+        return at
 
     walk(fn)
     return out
+
+
+def preorder(fn: ast.AST) -> list[ast.AST]:
+    return [n for n, _ in tree(fn)]
 
 
 def enumerate_actions(fn: ast.FunctionDef) -> list[Action]:

@@ -13,6 +13,9 @@ All notable changes to this project are documented here. The format follows
 ### Changed
 - `hgcjepa demo` picks a random program by default and prints its seed. The old default (7) happened to be a success, which overstated how often repair works.
 
+### Fixed
+- `hgcjepa repair` gave the model a distorted graph of the program it read from a file. CPython's parser puts one shared `Load` object under every variable read, and the graph builder told nodes apart by identity, so every read was linked to the program's last `Load`. Nodes are now tracked by position. The published results are unaffected (both evaluations build graphs from edited copies, which never share nodes); the one-edit repair metric was re-measured and is identical.
+
 ## [0.3.0] - 2026-10-16
 
 ### Added
