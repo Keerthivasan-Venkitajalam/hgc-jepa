@@ -27,7 +27,7 @@ import torch
 from .data import stack_traces
 from .graph import batch_graphs, to_graph
 from .model import LatentExecutionModel
-from .programs import TEST_INPUTS, apply, outputs, preorder, run, source
+from .programs import TEST_INPUTS, apply, outputs, run, source, tree
 
 R = 210  # disk radius in px
 DEPTH_CLASSES = 5
@@ -35,15 +35,13 @@ DEPTH_CLASSES = 5
 
 def _tree(fn: ast.FunctionDef):
     """Depth and parent of every node, in the encoder's pre-order."""
-    nodes = preorder(fn)
-    index = {id(n): i for i, n in enumerate(nodes)}
+    nodes = tree(fn)
     depth = [0] * len(nodes)
     parent = [-1] * len(nodes)
-    for i, n in enumerate(nodes):
-        for c in ast.iter_child_nodes(n):
-            j = index[id(c)]
+    for i, (_, children) in enumerate(nodes):
+        for j in children:
             parent[j], depth[j] = i, depth[i] + 1
-    return nodes, depth, parent
+    return [n for n, _ in nodes], depth, parent
 
 
 def _label(n: ast.AST) -> str:

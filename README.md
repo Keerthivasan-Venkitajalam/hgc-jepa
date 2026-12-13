@@ -125,7 +125,7 @@ Real repositories and real bugs (e.g. SWE-bench-style tasks) rather than random 
 ```bash
 pip install torch --index-url https://download.pytorch.org/whl/cpu   # CPU build; any torch >= 2.1 works
 pip install -e ".[dev]"                # the package, the `hgcjepa` command, pytest, ruff, build
-python -m pytest                       # 18 unit tests (SSD = recurrence, SIGReg detects collapse, tracing, Poincaré maps, rollouts, planning, …)
+python -m pytest                       # unit tests (SSD = recurrence, SIGReg detects collapse, tracing, Poincaré maps, rollouts, planning, …)
 ruff check . && ruff format --check .  # lint and formatting, as in CI
 python -m hgcjepa.train                # main run, ~15 min on CPU; writes runs/main/metrics.json
 python -m hgcjepa.experiments          # main ×2 seeds, rollout ×2 seeds, ablations (resumes finished runs); writes runs/summary.md

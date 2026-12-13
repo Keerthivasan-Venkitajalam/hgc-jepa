@@ -73,7 +73,7 @@ class HGCNLayer(nn.Module):
         x = logmap0(h, self.c) if self.hyperbolic else h
         out = self.self_lin(x)
         src, dst = edges
-        deg = torch.zeros(h.shape[0], 1).index_add_(0, dst, torch.ones(dst.numel(), 1)).clamp_min(1)
+        deg = h.new_zeros(h.shape[0], 1).index_add_(0, dst, h.new_ones(dst.numel(), 1)).clamp_min(1)
         for t, lin in enumerate(self.rel):
             m = edge_type == t
             if m.any():
@@ -102,9 +102,9 @@ class GraphEncoder(nn.Module):
             h = layer(h, edges, edge_type)
         tangent = logmap0(h, self.c) if self.hyperbolic else h  # Euclidean view of node states
         dim = tangent.shape[1]
-        counts = torch.zeros(num_graphs, 1).index_add_(0, graph_id, torch.ones(graph_id.numel(), 1)).clamp_min(1)
-        mean = torch.zeros(num_graphs, dim).index_add_(0, graph_id, tangent) / counts
-        mx = torch.full((num_graphs, dim), -1e9).scatter_reduce(0, graph_id[:, None].expand(-1, dim), tangent, "amax")
+        counts = tangent.new_zeros(num_graphs, 1).index_add_(0, graph_id, tangent.new_ones(graph_id.numel(), 1)).clamp_min(1)
+        mean = tangent.new_zeros(num_graphs, dim).index_add_(0, graph_id, tangent) / counts
+        mx = tangent.new_full((num_graphs, dim), -1e9).scatter_reduce(0, graph_id[:, None].expand(-1, dim), tangent, "amax")
         return self.readout(torch.cat([mean, mx], -1)), tangent
 
 
