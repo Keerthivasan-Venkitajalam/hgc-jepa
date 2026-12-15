@@ -6,7 +6,7 @@
 
 Predicts what an edit will do to a program's execution without running it: a hyperbolic graph encoder, a selective state-space trace encoder and a JEPA predictor, honestly evaluated.
 
-[![version](https://img.shields.io/badge/version-0.4.0-blue?style=for-the-badge)](CHANGELOG.md)
+[![PyPI](https://img.shields.io/pypi/v/hgcjepa?style=for-the-badge&logo=pypi&logoColor=white&label=PyPI%20hgcjepa)](https://pypi.org/project/hgcjepa/)
 [![license](https://img.shields.io/badge/license-MIT-green?style=for-the-badge)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org)
 [![PyTorch](https://img.shields.io/badge/PyTorch-CPU-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white)](https://pytorch.org)
@@ -155,6 +155,8 @@ A learned value function, or tree search with re-observation at every level, are
 Real repositories and real bugs (e.g. SWE-bench-style tasks) rather than random functions; much larger models and data; the hierarchical (module-level) predictor; and search over multi-edit plans (the notes' MCTS) instead of single edits. This repository is a working baseline and an evaluation harness for that, not evidence that the approach scales.
 
 ## Run
+
+The package is [`hgcjepa` on PyPI](https://pypi.org/project/hgcjepa/): `pip install hgcjepa` installs the library and the `hgcjepa` command. To run the experiments, work from a clone:
 
 ```bash
 pip install torch --index-url https://download.pytorch.org/whl/cpu   # CPU build; any torch >= 2.1 works
