@@ -12,7 +12,7 @@ Predicts what an edit will do to a program's execution without running it: a hyp
 [![PyTorch](https://img.shields.io/badge/PyTorch-CPU-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white)](https://pytorch.org)
 [![runs in](https://img.shields.io/badge/runs%20in-the%20browser-F7DF1E?style=for-the-badge&logo=javascript&logoColor=white)](#try-it-in-the-browser)
 [![CI](https://img.shields.io/github/actions/workflow/status/Keerthivasan-Venkitajalam/hgc-jepa/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/Keerthivasan-Venkitajalam/hgc-jepa/actions/workflows/ci.yml)
-[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/Keerthivasan-Venkitajalam/hgc-jepa)
+[![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-1F6FEB?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0id2hpdGUiPjxwYXRoIGQ9Ik00IDRoMTF2MmgtMTF6TTQgOWgxNnYyaC0xNnpNNCAxNGgxNnYyaC0xNnpNNCAxOWgxMXYyaC0xMXoiLz48L3N2Zz4=&logoColor=white)](https://deepwiki.com/Keerthivasan-Venkitajalam/hgc-jepa)
 
 **[Try it live](https://keerthivasan-venkitajalam.github.io/hgc-jepa/)** • [What is implemented](#what-is-implemented) • [Results](#results) • [Try it in the browser](#try-it-in-the-browser) • [Run](#run) • [Citing](#citing)
 
