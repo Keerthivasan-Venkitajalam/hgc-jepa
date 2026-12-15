@@ -9,7 +9,10 @@ All notable changes to this project are documented here. The format follows
 ### Added
 - `hgcjepa search-eval` and `hgcjepa/search.py`: repair against classical baselines at equal execution budgets. Ochiai fault localisation, GenProg-style best-first fitness search with every level re-observed, the model, and the model inside Ochiai's line order, on 1,500 fresh held-out programs, with Wilson intervals and paired sign tests. Results for four models in `runs/classical/` (`scripts/classical.py`, `scripts/classical_table.py`).
 
+- The four small ablations retrained with two more seeds each (`scripts/ablation_seeds.py`), reported as mean and range.
+
 ### Changed
+- Over three seeds the Euclidean encoder is better than the hyperbolic one on ranking and behaviour change, with non-overlapping ranges; the README now says the hyperbolic claim is contradicted at this scale, not merely unsupported. Code-only models predict crashes better than full models (0.86 vs 0.74).
 - The README now says plainly that the model on its own loses to Ochiai fault localisation (0.26 vs 0.42 within ten tries), and shows what it does add: inside Ochiai's ordering, the first guess is right 50–80% more often.
 
 ## [0.4.0] - 2026-12-13
