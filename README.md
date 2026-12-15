@@ -160,6 +160,11 @@ The tables above only compare the model with random picks. Program-repair tools 
 
 For two-edit bugs, every method runs the same GenProg-style best-first search: execute a candidate, keep the programs that pass the most tests, and expand the fittest. Each node's edits are ordered from *its own* real execution, so every level is re-observed. The data is a fresh set of 1,500 held-out programs (seed 424242) used for nothing else. `python scripts/classical.py` reproduces it for one model in about half an hour; `runs/classical/` has every number.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/classical-dark.svg">
+  <img alt="Share of bugs fixed against tries (one-edit) and execution budget (two-edit). Ochiai plus the model is highest everywhere (0.62 at k = 20, 0.44 at B = 100), Ochiai alone next, the model alone just above random." src="docs/classical-light.svg" width="880">
+</picture>
+
 **One-edit bugs** (1,383 bugs; the share fixed within k tries; ± at most 0.026):
 
 | order | k = 1 | k = 5 | k = 10 | k = 20 |

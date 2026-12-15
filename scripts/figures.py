@@ -257,14 +257,85 @@ def architecture(t: dict) -> str:
     return svg(W, H, "".join(out), "H-GC-JEPA architecture", desc)
 
 
+# --------------------------------------------------------------------------- classical repair
+
+
+def classical_chart(runs: list[dict], t: dict) -> str:
+    """Two small multiples: share of bugs fixed against the number of tries (one-edit bugs) and the
+    execution budget (two-edit bugs). Learned orders are bands over the trained models (min to max)."""
+    W, H, top, bottom, gap = 880, 420, 128, 60, 70
+    pw = (W - gap - 40 - 36) / 2
+    parts = (
+        ("one_edit", (1, 5, 10, 20), "One-edit bugs: fixed within k tries"),
+        ("two_edit", (10, 25, 50, 100), "Two-edit bugs: fixed within B runs"),
+    )
+    colors = {"random": t["ink2"], "ochiai": t["ink"], "model": t["goalline"], "ochiai+model": t["series"]}
+    names = {"random": "random", "ochiai": "Ochiai", "model": "model alone", "ochiai+model": "Ochiai + model"}
+    out = [
+        text(0, 22, "The model against classical fault localisation", size=17, weight=650, t=t),
+        text(
+            0,
+            44,
+            f"Equal execution budgets on 1,500 fresh held-out programs. Bands span {len(runs)} trained models.",
+            size=12.5,
+            fill="ink2",
+            t=t,
+        ),
+    ]
+    lx = 0
+    for m in ("ochiai+model", "ochiai", "model", "random"):
+        out.append(line(lx, 66, lx + 18, 66, colors[m], 2.5, ' stroke-dasharray="4 3"' if m == "random" else ""))
+        out.append(text(lx + 24, 70.5, names[m], size=12.5, fill="ink2", t=t))
+        lx += 34 + 7.2 * len(names[m])
+    ymax = 0.7
+    for pi, (part, ks, title) in enumerate(parts):
+        x0 = 40 + pi * (pw + gap)
+        x = lambda i: x0 + i * pw / (len(ks) - 1)  # noqa: E731,B023
+        y = lambda v: top + (1 - v / ymax) * (H - top - bottom)  # noqa: E731
+        out.append(text(x0, top - 18, title, size=13, weight=600, t=t))
+        for v in (0, 0.2, 0.4, 0.6):
+            out.append(line(x0, y(v), x0 + pw, y(v), t["grid"] if v else t["axis"]))
+            out.append(text(x0 - 8, y(v) + 4, f"{v:.1f}", size=11, fill="ink2", anchor="end", t=t))
+        for i, k in enumerate(ks):
+            label = (("k = " if part == "one_edit" else "B = ") + str(k)) if i == 0 else str(k)
+            out.append(text(x(i), H - bottom + 18, label, size=11, fill="ink2", anchor="middle", t=t))
+        for m in ("random", "ochiai", "model", "ochiai+model"):
+            vals = [[r[part][f"{m}@{k}"]["rate"] for k in ks] for r in runs]
+            lo = [min(v[i] for v in vals) for i in range(len(ks))]
+            hi = [max(v[i] for v in vals) for i in range(len(ks))]
+            mid = [sum(v[i] for v in vals) / len(vals) for i in range(len(ks))]
+            if m in ("model", "ochiai+model"):
+                upper = " ".join(f"{x(i):.1f},{y(hi[i]):.1f}" for i in range(len(ks)))
+                lower = " ".join(f"{x(i):.1f},{y(lo[i]):.1f}" for i in reversed(range(len(ks))))
+                band = f"{upper} {lower}"
+                out.append(f'<polygon points="{band}" fill="{colors[m]}" fill-opacity="0.18"/>')
+            pts = " ".join(f"{x(i):.1f},{y(mid[i]):.1f}" for i in range(len(ks)))
+            dash = ' stroke-dasharray="4 3"' if m == "random" else ""
+            out.append(f'<polyline points="{pts}" fill="none" stroke="{colors[m]}" stroke-width="2.5" stroke-linejoin="round"{dash}/>')
+            out.extend(circle(x(i), y(mid[i]), 3, colors[m]) for i in range(len(ks)))
+        last = len(ks) - 1
+        best = sum(r[part][f"ochiai+model@{ks[last]}"]["rate"] for r in runs) / len(runs)
+        out.append(text(x(last) - 4, y(best) - 10, f"{best:.2f}", size=12, weight=650, anchor="end", t=t, fill=colors["ochiai+model"]))
+    desc = "; ".join(
+        f"{part} {m} at {k}: " + ", ".join(f"{r[part][f'{m}@{k}']['rate']:.3f}" for r in runs)
+        for part, ks, _ in parts
+        for m in ("random", "ochiai", "model", "ochiai+model")
+        for k in (ks[0], ks[-1])
+    )
+    return svg(W, H, "".join(out), "The model against classical fault localisation", desc)
+
+
 def main() -> None:
     summary = json.loads((ROOT / "runs" / "summary.json").read_text())
     DOCS.mkdir(exist_ok=True)
+    classical = [json.loads(p.read_text()) for p in sorted((ROOT / "runs" / "classical").glob("*.json"))]
     for mode, t in THEMES.items():
         (DOCS / f"results-{mode}.svg").write_text(results_chart(summary["main"], t), encoding="utf-8")
         (DOCS / f"ablations-{mode}.svg").write_text(ablation_chart(summary, t), encoding="utf-8")
         (DOCS / f"architecture-{mode}.svg").write_text(architecture(t), encoding="utf-8")
-    print(f"wrote {len(THEMES) * 3} figures to {DOCS}")
+        if classical:
+            (DOCS / f"classical-{mode}.svg").write_text(classical_chart(classical, t), encoding="utf-8")
+    print(f"wrote {len(THEMES) * (3 + bool(classical))} figures to {DOCS}")
 
 
 if __name__ == "__main__":
