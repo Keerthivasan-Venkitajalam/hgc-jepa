@@ -39,7 +39,13 @@ for part, ks in (("one_edit", (1, 5, 10, 20)), ("two_edit", (10, 25, 50, 100))):
     print()
     for n in names:
         r = runs[n][part]
-        print(f"- {LABEL[n]}: " + "; ".join(f"{a} vs {b} @{k}: {p(r, f'{a} vs {b}@{k}')}"
-              for a, b in (("model", "random"), ("model", "ochiai"), ("ochiai+model", "ochiai")) for k in (ks[0], ks[2])))
+        print(
+            f"- {LABEL[n]}: "
+            + "; ".join(
+                f"{a} vs {b} @{k}: {p(r, f'{a} vs {b}@{k}')}"
+                for a, b in (("model", "random"), ("model", "ochiai"), ("ochiai+model", "ochiai"))
+                for k in (ks[0], ks[2])
+            )
+        )
     margin = max(v["hi"] - v["rate"] for k, v in first.items() if isinstance(v, dict) and "hi" in v)
     print(f"\n(largest 95% margin: ±{margin:.3f})")
