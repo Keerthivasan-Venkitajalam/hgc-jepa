@@ -7,6 +7,8 @@ hgcjepa train [train options]             same as python -m hgcjepa.train
 hgcjepa experiments                       main run, second seed and ablations
 hgcjepa plan-eval [--model M] [--cases 200] [--beam 8] [--rollout] [--max-per-first N] [--hybrid N]
                                           two-edit repair planning in latent space vs random plans
+hgcjepa search-eval [--model M] [--programs 1500] [--two-edit 400]
+                                          the model against fault localisation and fitness search, equal budgets
 """
 
 from __future__ import annotations
@@ -275,6 +277,25 @@ def cmd_plan_eval(argv: list[str]) -> int:
     return 0
 
 
+def cmd_search_eval(argv: list[str]) -> int:
+    from .search import one_edit_ranking, two_edit_search
+    from .train import dataset
+
+    ap = argparse.ArgumentParser(prog="hgcjepa search-eval")
+    ap.add_argument("--model", help="model.pt (default: the bundled main model)")
+    ap.add_argument("--programs", type=int, default=1500, help="fresh held-out programs (one single-edit bug each)")
+    ap.add_argument("--two-edit", type=int, default=400, help="two-edit bugs for the search comparison (0 to skip)")
+    ap.add_argument("--data-seed", type=int, default=424_242, help="the held-out set in the README")
+    args = ap.parse_args(argv)
+    model, _ = load_model(args.model)
+    data = dataset(args.programs, 8, args.data_seed)
+    result = {"one_edit": one_edit_ranking(model, data, ks=(1, 5, 10, 20))}
+    if args.two_edit:
+        result["two_edit"] = two_edit_search(model, data, cases=args.two_edit, budgets=(10, 25, 50, 100))
+    print(json.dumps(result, indent=2))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     if argv[:1] == ["train"]:
@@ -289,6 +310,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if argv[:1] == ["plan-eval"]:
         return cmd_plan_eval(argv[1:])
+    if argv[:1] == ["search-eval"]:
+        return cmd_search_eval(argv[1:])
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(prog="hgcjepa", description="Latent execution world model: plan code edits without running them.")
@@ -311,6 +334,7 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("train", help="train a model (see `hgcjepa train --help`)")
     sub.add_parser("experiments", help="main run, second seed and ablations")
     sub.add_parser("plan-eval", help="two-edit repair planning in latent space vs random plans (see `hgcjepa plan-eval --help`)")
+    sub.add_parser("search-eval", help="the model against fault localisation and fitness search (see `hgcjepa search-eval --help`)")
     args = ap.parse_args(argv)
     return {"demo": cmd_demo, "repair": cmd_repair, "live": cmd_live}[args.cmd](args)
 

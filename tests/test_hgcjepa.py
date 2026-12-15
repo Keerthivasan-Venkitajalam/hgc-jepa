@@ -270,3 +270,62 @@ def test_explainer_page_is_self_contained():
     assert "<script src" not in page
     assert "<link" not in page
     assert "http" not in page.split("<body>")[1]
+
+
+def test_node_lines_match_the_lines_traces_record():
+    from hgcjepa.programs import preorder
+    from hgcjepa.search import node_lines
+
+    fn = parse("def f(x, y):\n    a = x + 1\n    if a > y:\n        a = a * 2\n    for i in range(2):\n        a -= i\n    return a\n")
+    lines = node_lines(fn)
+    nodes = preorder(fn)
+    assert len(lines) == len(nodes)
+    # Every statement sits on the line a trace reports for it, and an operator on its expression's line.
+    stmt_lines = [lines[i] for i, n in enumerate(nodes) if isinstance(n, ast.stmt) and i > 0]
+    assert stmt_lines == [1, 2, 3, 4, 5, 6]
+    mult = next(i for i, n in enumerate(nodes) if isinstance(n, ast.Mult))
+    assert lines[mult] == 3
+    executed = {s[0] for t in run(fn) for s in t.steps}
+    assert executed <= set(stmt_lines)
+
+
+def test_ochiai_blames_lines_only_failing_tests_reach():
+    from hgcjepa.search import ochiai
+
+    # Line 3 runs only for x > 0: the inputs (3, 5) and (10, 0). Break that branch.
+    fn = parse("def f(x, y):\n    a = y\n    if x > 0:\n        a = a + 100\n    return a\n")
+    good = parse("def f(x, y):\n    a = y\n    if x > 0:\n        a = a + 1\n    return a\n")
+    s = ochiai(run(fn), outputs(run(good)))
+    assert s[3] == 1.0  # covered by exactly the failing tests
+    assert s[1] < 1.0  # covered by passing tests too
+    assert s[4] < 1.0
+    assert ochiai(run(good), outputs(run(good))) == {}
+
+
+def test_repair_search_respects_its_budget_and_finds_a_one_edit_fix():
+    from hgcjepa.search import METHODS, search
+
+    torch.manual_seed(0)
+    model = LatentExecutionModel(32).eval()
+    fn = parse("def f(x, y):\n    a = x + 3\n    b = a * y\n    return b\n")
+    from hgcjepa.data import stack_traces
+
+    goal = model.target(*stack_traces([run(fn)]))
+    bug = apply(fn, next(a for a in enumerate_actions(fn) if a.kind == "binop"))
+    n = len(enumerate_actions(bug))
+    for m in METHODS:
+        used = search(m, bug, outputs(run(fn)), budget=n, model=model, goal=goal, max_depth=1)
+        assert used is not None, m  # exhaustive at depth 1: the fix is found
+        assert 1 <= used <= n, m
+        assert search(m, bug, outputs(run(fn)), budget=0, model=model, goal=goal) is None
+
+
+def test_sign_test_and_wilson_interval():
+    from hgcjepa.search import sign_test, wilson
+
+    assert sign_test(0, 0) == 1.0
+    assert abs(sign_test(10, 0) - 2 / 1024) < 1e-12
+    assert abs(sign_test(3, 3) - 1.0) < 1e-12
+    lo, hi = wilson(50, 100)
+    assert 0.40 < lo < 0.41
+    assert 0.59 < hi < 0.60
