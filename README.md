@@ -1,4 +1,24 @@
-# H-GC-JEPA: a small, runnable latent execution world model
+<div align="center">
+
+# H-GC-JEPA
+
+### A small, runnable latent execution world model
+
+Predicts what an edit will do to a program's execution without running it: a hyperbolic graph encoder, a selective state-space trace encoder and a JEPA predictor, honestly evaluated.
+
+[![version](https://img.shields.io/badge/version-0.4.0-blue?style=for-the-badge)](CHANGELOG.md)
+[![license](https://img.shields.io/badge/license-MIT-green?style=for-the-badge)](LICENSE)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org)
+[![PyTorch](https://img.shields.io/badge/PyTorch-CPU-EE4C2C?style=for-the-badge&logo=pytorch&logoColor=white)](https://pytorch.org)
+[![runs in](https://img.shields.io/badge/runs%20in-the%20browser-F7DF1E?style=for-the-badge&logo=javascript&logoColor=white)](#try-it-in-the-browser)
+[![CI](https://img.shields.io/github/actions/workflow/status/Keerthivasan-Venkitajalam/hgc-jepa/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/Keerthivasan-Venkitajalam/hgc-jepa/actions/workflows/ci.yml)
+[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/Keerthivasan-Venkitajalam/hgc-jepa)
+
+[What is implemented](#what-is-implemented) • [Results](#results) • [Try it in the browser](#try-it-in-the-browser) • [Run](#run) • [Citing](#citing)
+
+</div>
+
+---
 
 A reference implementation of the architecture in the "Latent Execution Paradigm" / "JEPA Project Idea Evolution" research notes, at a scale that trains on a laptop CPU, with an evaluation of the notes' central claims.
 
