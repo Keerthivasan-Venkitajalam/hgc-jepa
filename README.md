@@ -14,7 +14,7 @@ Predicts what an edit will do to a program's execution without running it: a hyp
 [![CI](https://img.shields.io/github/actions/workflow/status/Keerthivasan-Venkitajalam/hgc-jepa/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/Keerthivasan-Venkitajalam/hgc-jepa/actions/workflows/ci.yml)
 [![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-1F6FEB?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0id2hpdGUiPjxwYXRoIGQ9Ik00IDRoMTF2MmgtMTF6TTQgOWgxNnYyaC0xNnpNNCAxNGgxNnYyaC0xNnpNNCAxOWgxMXYyaC0xMXoiLz48L3N2Zz4=&logoColor=white)](https://deepwiki.com/Keerthivasan-Venkitajalam/hgc-jepa)
 
-**[Try it live](https://keerthivasan-venkitajalam.github.io/hgc-jepa/)** • [What is implemented](#what-is-implemented) • [Results](#results) • [Try it in the browser](#try-it-in-the-browser) • [Run](#run) • [Citing](#citing)
+**[Try it live](https://keerthivasan-venkitajalam.github.io/hgc-jepa/)** • [What is implemented](#what-is-implemented) • [Results](#results) • [Against classical repair](#against-classical-program-repair) • [Try it in the browser](#try-it-in-the-browser) • [Run](#run) • [Citing](#citing)
 
 </div>
 
@@ -108,7 +108,7 @@ Every model beats random picks, both seeds included, by far more than the margin
 | SIGReg alone stabilises training (LeWorldModel) | **Supported, with a twist.** No EMA, stop-gradient or frozen encoder was needed. Removing SIGReg hurt every metric (VoE 0.98 → 0.66). But the embeddings did not collapse without it (effective rank went *up*); SIGReg mattered by shaping a useful geometry, not by preventing collapse in this setup. |
 | Hyperbolic geometry is needed for code hierarchies | **Not supported here.** The Euclidean encoder matched or beat the hyperbolic one on every prediction metric (ranking, change, crash, VoE). It did worse on latent repair (0.14 vs 0.19 at k = 5), but that is about 7 of 129 cases, within noise for one seed. Programs this small have shallow trees; deep repositories might differ. |
 | Mamba-2 state-space duality | **Verified mathematically**: the quadratic SSD form equals the linear recurrence (test `test_ssd_quadratic_form_equals_recurrence`), and switching to it cut a training step from about 3 s to 0.65 s on CPU. |
-| Plan thousands of edits in latent space instead of running code | **Weakly supported for one edit, not for two.** One-edit repair beats random picks on every model and seed (0.15–0.19 vs 0.12 at k = 5 over 6,000 programs), a real but small advantage. For two-edit bugs (below), pure latent planning at best matches random plans at k = 50; mixing in a few real executions (hybrid) beats them on every model. Latent prediction works as a ranking aid, not as a replacement for running code. |
+| Plan thousands of edits in latent space instead of running code | **Weakly supported for one edit, not for two.** One-edit repair beats random picks on every model and seed (0.15–0.19 vs 0.12 at k = 5 over 6,000 programs), a real but small advantage. For two-edit bugs (below), pure latent planning at best matches random plans at k = 50; mixing in a few real executions (hybrid) beats them on every model. Latent prediction works as a ranking aid, not as a replacement for running code. Against classical repair (below), the model alone loses clearly to Ochiai fault localisation, but used inside it, it makes the first guess right 50–80% more often. |
 | Execution-grounded prediction avoids hallucination and reward hacking | **Not tested.** This setup has no generator to hallucinate. Energy-based mismatch detection does work well (VoE). |
 | Observing the current execution helps | Removing the observed execution from the context (code only) cut ranking to 0.19, VoE to 0.88 and two-step prediction from about 0.4 to 0.12. |
 | Multi-step rollouts in latent space (LeWM / TD-JEPA style) | **Mostly a property of the model already; training on rollouts adds little.** A one-edit model already predicts the state after two edits well (0.44 of 64, chance 0.016). A two-step rollout loss raises that slightly (0.47 / 0.43 vs 0.45 / 0.42 for two seeds) and improves cosine fidelity, but costs crash prediction (AUC 0.82 → 0.75 on both seeds). |
@@ -149,6 +149,42 @@ What this shows, with 200 bugs (a difference of 0.03 is six bugs, so read the k 
 - The 0.2.0 version of this table (planning *worse* than random at every setting) was measured with the operator-sharing bug described above; `runs/plan-v1-before-apply-fix.json` keeps it for reference, `runs/plan.json` has the current numbers.
 
 A learned value function, or tree search with re-observation at every level, are the natural next experiments.
+
+### Against classical program repair
+
+The tables above only compare the model with random picks. Program-repair tools have long used two signals that need no learning, so the real question is whether the model adds anything to them. `hgcjepa/search.py` and `hgcjepa search-eval` test that with **equal execution budgets**. Every method sees the buggy program's real execution, and every candidate it runs counts against the budget.
+
+- **Ochiai fault localisation** ranks each line by how strongly failing tests cover it (ef / √(F · (ef + ep))) and tries edits on the most suspicious lines first, in random order within a line.
+- **model**: edits ranked by energy, as above.
+- **ochiai + model**: Ochiai's line order, with the model choosing the order within a line.
+
+For two-edit bugs, every method runs the same GenProg-style best-first search: execute a candidate, keep the programs that pass the most tests, and expand the fittest. Each node's edits are ordered from *its own* real execution, so every level is re-observed. The data is a fresh set of 1,500 held-out programs (seed 424242) used for nothing else. `python scripts/classical.py` reproduces it for one model in about half an hour; `runs/classical/` has every number.
+
+**One-edit bugs** (1,383 bugs; the share fixed within k tries; ± at most 0.026):
+
+| order | k = 1 | k = 5 | k = 10 | k = 20 |
+|---|---|---|---|---|
+| random | 0.027 | 0.129 | 0.234 | 0.375 |
+| **Ochiai** (no learning) | 0.064 | 0.287 | 0.424 | 0.594 |
+| model, four runs | 0.039–0.051 | 0.142–0.172 | 0.256–0.270 | 0.378–0.399 |
+| **Ochiai + model**, four runs | **0.096–0.114** | 0.278–0.320 | **0.443–0.469** | **0.617–0.625** |
+
+**Two-edit bugs** (400 bugs; the share fixed within a budget of B executions; ± at most 0.049):
+
+| order | B = 10 | B = 25 | B = 50 | B = 100 |
+|---|---|---|---|---|
+| random (blind fitness search) | 0.045 | 0.102 | 0.215 | 0.347 |
+| **Ochiai** | 0.092 | 0.165 | 0.290 | 0.400 |
+| model, four runs | 0.050–0.070 | 0.133–0.150 | 0.237–0.265 | 0.388–0.403 |
+| **Ochiai + model**, four runs | 0.090–0.110 | 0.190–0.220 | **0.312–0.343** | **0.430–0.448** |
+
+The four runs are main, main second seed, main + rollout loss, and its second seed. Paired sign tests on the same bugs (McNemar's exact test):
+
+- **On its own, the model loses to fault localisation.** On one-edit bugs Ochiai finds a fix within ten tries 0.42 of the time, the model 0.26–0.27. That holds on all four models (p < 10⁻¹⁸ each). A line-coverage heuristic from the 2000s beats the learned ranking by a wide margin, because which lines the failing tests reach is most of what matters at this scale.
+- **Combined, the model improves on it.** Inside Ochiai's line order, the model's first pick is right 50–80% more often (0.096–0.114 vs 0.064, p ≤ 0.001 on all four models) and still helps at ten tries (p ≤ 0.01 on three of four). In two-edit search with 50 runs it lifts Ochiai from 0.29 to 0.31–0.34 (p ≈ 0.02 on three of four). The model knows something the line spectrum does not: *which* edit on a suspicious line restores the behaviour.
+- **The rollout loss does not help here.** The two rollout-trained models land within the spread of the others.
+
+So the honest version of the notes' claim, at this scale: latent prediction is **not** a substitute for a classical fault localiser, but it is a useful complement to one. That is the setting worth scaling up.
 
 ### What would test the notes properly
 

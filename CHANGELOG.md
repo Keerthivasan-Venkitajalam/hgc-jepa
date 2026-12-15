@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- `hgcjepa search-eval` and `hgcjepa/search.py`: repair against classical baselines at equal execution budgets. Ochiai fault localisation, GenProg-style best-first fitness search with every level re-observed, the model, and the model inside Ochiai's line order, on 1,500 fresh held-out programs, with Wilson intervals and paired sign tests. Results for four models in `runs/classical/` (`scripts/classical.py`, `scripts/classical_table.py`).
+
+### Changed
+- The README now says plainly that the model on its own loses to Ochiai fault localisation (0.26 vs 0.42 within ten tries), and shows what it does add: inside Ochiai's ordering, the first guess is right 50–80% more often.
+
 ## [0.4.0] - 2026-12-13
 
 ### Added
