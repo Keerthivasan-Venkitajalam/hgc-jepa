@@ -14,7 +14,7 @@ Predicts what an edit will do to a program's execution without running it: a hyp
 [![CI](https://img.shields.io/github/actions/workflow/status/Keerthivasan-Venkitajalam/hgc-jepa/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/Keerthivasan-Venkitajalam/hgc-jepa/actions/workflows/ci.yml)
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/Keerthivasan-Venkitajalam/hgc-jepa)
 
-[What is implemented](#what-is-implemented) • [Results](#results) • [Try it in the browser](#try-it-in-the-browser) • [Run](#run) • [Citing](#citing)
+**[Try it live](https://keerthivasan-venkitajalam.github.io/hgc-jepa/)** • [What is implemented](#what-is-implemented) • [Results](#results) • [Try it in the browser](#try-it-in-the-browser) • [Run](#run) • [Citing](#citing)
 
 </div>
 
