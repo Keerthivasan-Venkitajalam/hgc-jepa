@@ -115,6 +115,22 @@ def test_sigreg_detects_collapse():
     assert effective_rank(torch.randn(512, 2) @ torch.randn(2, 32)) < 3
 
 
+def test_jepa_loss_disabled_sigreg_keeps_prediction_dtype_and_device():
+    # With lam=0 the regulariser is a zero, but it must still carry the prediction's dtype and
+    # device: a bare torch.zeros(()) is float32/CPU, which crashes the --lam 0 ablation on a GPU
+    # and mis-types the logged sigreg value under autocast.
+    pred = torch.randn(8, 16, dtype=torch.float64)
+    target = torch.randn(8, 16, dtype=torch.float64)
+    s_x = torch.randn(8, 16, dtype=torch.float64)
+    loss, pred_loss, reg = jepa_loss(pred, target, s_x, lam=0.0)
+    assert reg.dtype == pred_loss.dtype == pred.dtype == loss.dtype
+    assert reg.device == pred.device == loss.device
+    assert float(reg) == 0.0
+    # The loss is just the prediction MSE when the regulariser is off.
+    assert torch.allclose(loss, torch.nn.functional.mse_loss(pred, target))
+    assert torch.allclose(pred_loss, torch.nn.functional.mse_loss(pred, target))
+
+
 def test_model_trains_on_a_tiny_dataset():
     torch.manual_seed(0)
     data = build(24, 4, seed=3)
