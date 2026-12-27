@@ -42,7 +42,7 @@ import torch
 from .data import ProgramExample, stack_traces
 from .model import LatentExecutionModel
 from .plan import score_edits
-from .programs import Action, apply, enumerate_actions, outputs, run, source, tree
+from .programs import TEST_INPUTS, Action, apply, enumerate_actions, outputs, run, source, tree
 
 METHODS = ("random", "ochiai", "model", "ochiai+model")
 
@@ -130,10 +130,11 @@ def search(
     goal: torch.Tensor | None = None,
     max_depth: int = 2,
     seed: int = 0,
+    inputs=TEST_INPUTS,
 ) -> int | None:
     """Best-first repair search. Returns the number of executions used to find a fix, or None."""
     rng = random.Random(seed)
-    traces = run(bug)
+    traces = run(bug, inputs)
     root = _Node(bug, 0, fitness(traces, goal_out))
     root.todo = order_edits(method, bug, traces, goal_out, model, goal, rng)
     open_nodes = [root]
@@ -143,7 +144,7 @@ def search(
             return None
         node = max(live, key=lambda n: (n.fit, -n.depth))
         child_fn = apply(node.fn, node.todo.pop(0))
-        child = run(child_fn)
+        child = run(child_fn, inputs)
         if outputs(child) == goal_out:
             return used
         if node.depth + 1 < max_depth:
