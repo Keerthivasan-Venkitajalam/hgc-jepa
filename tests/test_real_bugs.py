@@ -25,6 +25,7 @@ from hgcjepa.realbugs import (
     summarise,
     two_edit,
 )
+from hgcjepa.search import search
 
 EVEN = """a, b = map(int, input().split())
 if a * b % 2 == 0:
@@ -189,3 +190,11 @@ def test_the_interval_draws_problems_not_bugs():
     mean, lo, hi = interval(rows, lambda r: r["v"])
     assert mean == 0.5
     assert (lo, hi) == (0.0, 1.0)
+
+
+def test_two_edit_search_uses_the_same_number_of_runs_as_when_first_measured():
+    """The counts are from the version that ordered every node's edits at once (runs/classical)."""
+    bugs = {b.wrong: b for b in load_bugs()}
+    for wrong, used in ((559676, (44, 30)), (560242, (44, 63))):
+        bug, good = parse(bugs[wrong].bug), parse(bugs[wrong].good)
+        assert tuple(search(m, bug, outputs(run(good)), 100, seed=3) for m in ("random", "ochiai")) == used

@@ -450,7 +450,7 @@ function stillWrong(program) {
   const [want, have] = [good, program].map((fn) => run(fn, false, GRID));
   const i = want.findIndex((t, j) => t.outcome === 'return' && showResult(t) !== showResult(have[j]));
   if (i < 0) return [];
-  return [' It passes these four calls, but ', el('code', {}, `f(${GRID[i].join(', ')})`), ` gives ${short(showResult(have[i]))} and should give ${short(showResult(want[i]))}.`];
+  return [' That change passes these four calls, but ', el('code', {}, `f(${GRID[i].join(', ')})`), ` gives ${short(showResult(have[i]))} and should give ${short(showResult(want[i]))}.`];
 }
 
 const bare = (line) => line.trim().replace(/:$/, '');
