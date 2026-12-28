@@ -260,23 +260,25 @@ def architecture(t: dict) -> str:
 # --------------------------------------------------------------------------- classical repair
 
 
-def classical_chart(runs: list[dict], t: dict) -> str:
-    """Two small multiples: share of bugs fixed against the number of tries (one-edit bugs) and the
-    execution budget (two-edit bugs). Learned orders are bands over the trained models (min to max)."""
+CLASSICAL = (
+    ("one_edit", (1, 5, 10, 20), "One-edit bugs: fixed within k tries", "k"),
+    ("two_edit", (10, 25, 50, 100), "Two-edit bugs: fixed within B runs", "B"),
+)
+
+
+def tries_chart(runs: list[dict], t: dict, parts, title: str, below: str, ymax: float) -> str:
+    """Two small multiples: share of bugs fixed against the number of tries or executions allowed.
+    Learned orders are bands over the trained models (min to max)."""
     W, H, top, bottom, gap = 880, 420, 128, 60, 70
     pw = (W - gap - 40 - 36) / 2
-    parts = (
-        ("one_edit", (1, 5, 10, 20), "One-edit bugs: fixed within k tries"),
-        ("two_edit", (10, 25, 50, 100), "Two-edit bugs: fixed within B runs"),
-    )
     colors = {"random": t["ink2"], "ochiai": t["ink"], "model": t["goalline"], "ochiai+model": t["series"]}
     names = {"random": "random", "ochiai": "Ochiai", "model": "model alone", "ochiai+model": "Ochiai + model"}
     out = [
-        text(0, 22, "The model against classical fault localisation", size=17, weight=650, t=t),
+        text(0, 22, title, size=17, weight=650, t=t),
         text(
             0,
             44,
-            f"Equal execution budgets on 1,500 fresh held-out programs. Bands span {len(runs)} trained models.",
+            below,
             size=12.5,
             fill="ink2",
             t=t,
@@ -287,17 +289,16 @@ def classical_chart(runs: list[dict], t: dict) -> str:
         out.append(line(lx, 66, lx + 18, 66, colors[m], 2.5, ' stroke-dasharray="4 3"' if m == "random" else ""))
         out.append(text(lx + 24, 70.5, names[m], size=12.5, fill="ink2", t=t))
         lx += 34 + 7.2 * len(names[m])
-    ymax = 0.7
-    for pi, (part, ks, title) in enumerate(parts):
+    for pi, (part, ks, heading, unit) in enumerate(parts):
         x0 = 40 + pi * (pw + gap)
         x = lambda i: x0 + i * pw / (len(ks) - 1)  # noqa: E731,B023
         y = lambda v: top + (1 - v / ymax) * (H - top - bottom)  # noqa: E731
-        out.append(text(x0, top - 18, title, size=13, weight=600, t=t))
-        for v in (0, 0.2, 0.4, 0.6):
+        out.append(text(x0, top - 18, heading, size=13, weight=600, t=t))
+        for v in (v / 10 for v in range(0, int(10 * ymax) + 1, 2)):
             out.append(line(x0, y(v), x0 + pw, y(v), t["grid"] if v else t["axis"]))
             out.append(text(x0 - 8, y(v) + 4, f"{v:.1f}", size=11, fill="ink2", anchor="end", t=t))
         for i, k in enumerate(ks):
-            label = (("k = " if part == "one_edit" else "B = ") + str(k)) if i == 0 else str(k)
+            label = f"{unit} = {k}" if i == 0 else str(k)
             out.append(text(x(i), H - bottom + 18, label, size=11, fill="ink2", anchor="middle", t=t))
         for m in ("random", "ochiai", "model", "ochiai+model"):
             vals = [[r[part][f"{m}@{k}"]["rate"] for k in ks] for r in runs]
@@ -318,24 +319,52 @@ def classical_chart(runs: list[dict], t: dict) -> str:
         out.append(text(x(last) - 4, y(best) - 10, f"{best:.2f}", size=12, weight=650, anchor="end", t=t, fill=colors["ochiai+model"]))
     desc = "; ".join(
         f"{part} {m} at {k}: " + ", ".join(f"{r[part][f'{m}@{k}']['rate']:.3f}" for r in runs)
-        for part, ks, _ in parts
+        for part, ks, _, _ in parts
         for m in ("random", "ochiai", "model", "ochiai+model")
         for k in (ks[0], ks[-1])
     )
-    return svg(W, H, "".join(out), "The model against classical fault localisation", desc)
+    return svg(W, H, "".join(out), title, desc)
+
+
+def classical_chart(runs: list[dict], t: dict) -> str:
+    below = f"Equal execution budgets on 1,500 fresh held-out programs. Bands span {len(runs)} trained models."
+    return tries_chart(runs, t, CLASSICAL, "The model against classical fault localisation", below, 0.7)
+
+
+def real_chart(s: dict, t: dict) -> str:
+    """The same picture for bugs people made and for random edits of the same programs."""
+    real, control = s["one-trained"], s["control-trained"]
+    models = sorted({k.split("/")[1].split("@")[0] for k in real if k.startswith("model/") and " " not in k})
+    ks = (1, 5, 10, 20)
+    rate = lambda d, m, n, k: {"rate": d[f"{m}@{k}" if m in ("random", "ochiai") else f"{m}/{n}@{k}"][0]}  # noqa: E731
+    runs = [
+        {
+            name: {f"{m}@{k}": rate(d, m, n, k) for m in ("random", "ochiai", "model", "ochiai+model") for k in ks}
+            for name, d in (("real", real), ("control", control))
+        }
+        for n in models
+    ]
+    parts = (
+        ("real", ks, f"{real['bugs']:,} mistakes people made: fixed within k tries", "k"),
+        ("control", ks, f"{control['bugs']:,} random edits of such programs", "k"),
+    )
+    below = f"Small contest programs that one edit repairs. Bands span {len(models)} trained models."
+    return tries_chart(runs, t, parts, "Real bugs", below, 0.85)
 
 
 def main() -> None:
     summary = json.loads((ROOT / "runs" / "summary.json").read_text())
     DOCS.mkdir(exist_ok=True)
     classical = [json.loads(p.read_text()) for p in sorted((ROOT / "runs" / "classical").glob("*.json"))]
+    real = json.loads((ROOT / "runs" / "real" / "summary.json").read_text())
     for mode, t in THEMES.items():
+        (DOCS / f"real-{mode}.svg").write_text(real_chart(real, t), encoding="utf-8")
         (DOCS / f"results-{mode}.svg").write_text(results_chart(summary["main"], t), encoding="utf-8")
         (DOCS / f"ablations-{mode}.svg").write_text(ablation_chart(summary, t), encoding="utf-8")
         (DOCS / f"architecture-{mode}.svg").write_text(architecture(t), encoding="utf-8")
         if classical:
             (DOCS / f"classical-{mode}.svg").write_text(classical_chart(classical, t), encoding="utf-8")
-    print(f"wrote {len(THEMES) * (3 + bool(classical))} figures to {DOCS}")
+    print(f"wrote {len(THEMES) * (4 + bool(classical))} figures to {DOCS}")
 
 
 if __name__ == "__main__":

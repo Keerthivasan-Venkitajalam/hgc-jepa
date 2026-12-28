@@ -1,6 +1,7 @@
 // Runs the browser port on the programs test_web.py sends, and prints what it computed.
 import { readFileSync } from 'node:fs';
 import { applyAction, behaviour, enumerateActions, generate, parse, random, run, source, toGraph } from '../hgcjepa/web/lang.js';
+import { METHODS, arrange, foundWithin, nodeLines, rank, triesNeeded } from '../hgcjepa/web/engine.js';
 import { Model, energy, unpack } from '../hgcjepa/web/model.js';
 
 const { layout, weights, cases, generated } = JSON.parse(readFileSync(0, 'utf8'));
@@ -14,7 +15,13 @@ const results = cases.map(({ bug, good }) => {
   const goal = model.execution(run(parse(good)));
   const context = model.context(toGraph(fn), traces);
   const actions = enumerateActions(fn);
+  const { ranked } = rank(model, parse(good), fn);
+  const groups = METHODS.map((m) => arrange(ranked, m));
   return {
+    lines: nodeLines(fn),
+    ranked: ranked.map((c) => [[c.action.kind, c.action.node, c.action.new], c.suspicion, c.right]),
+    found: groups.map((g) => [1, 5, 10, 20].map((k) => foundWithin(g, k))),
+    tries: triesNeeded(groups[0]),
     source: source(fn),
     traces: traces.map(trace),
     graph: toGraph(fn),

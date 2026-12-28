@@ -9,7 +9,7 @@ abstract: >-
   collapse diagnostics, and one- and two-edit latent repair planning.
 authors:
   - name: hgc-jepa contributors
-version: 0.4.0
+version: 0.5.0
 date-released: 2026-12-13
 license: MIT
 keywords:

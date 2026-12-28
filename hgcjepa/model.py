@@ -284,7 +284,10 @@ def jepa_loss(pred, target, s_x, lam: float, s_obs=None):
         embedded = target if s_obs is None else torch.cat([target, s_obs])
         reg = sigreg(embedded) + sigreg(s_x)
     else:
-        reg = torch.zeros(())
+        # Match the prediction's device and dtype: a plain torch.zeros(()) is float32 on the
+        # CPU, which crashes the --lam 0 ablation on a GPU and mis-types the logged value
+        # under autocast.
+        reg = pred_loss.new_zeros(())
     return pred_loss + lam * reg, pred_loss.detach(), reg.detach()
 
 

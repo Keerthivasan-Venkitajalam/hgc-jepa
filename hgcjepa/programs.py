@@ -23,6 +23,7 @@ LOOP_VAR = "i"
 SLOTS = PARAMS + LOCALS + [LOOP_VAR]  # variable slots tracked in traces
 TEST_INPUTS = [(3, 5), (-2, 7), (10, 0), (0, -4)]
 MAX_STEPS = 160
+MAX_BITS = 100_000  # a loop that keeps squaring a number would otherwise fill the memory within those steps
 VALUE_BUCKETS = 43  # 41 log-buckets + "undefined" + "other"
 
 BINOPS = [ast.Add, ast.Sub, ast.Mult, ast.FloorDiv, ast.Mod]
@@ -213,6 +214,15 @@ class _StepLimit(Exception):
     pass
 
 
+class _TooLarge(Exception):
+    pass
+
+
+def _check_size(values) -> None:
+    if any(isinstance(v, int) and v.bit_length() > MAX_BITS for v in values):
+        raise _TooLarge
+
+
 @dataclass
 class Trace:
     steps: list[tuple[int, tuple[int, ...]]] = field(default_factory=list)  # (line, value buckets per slot)
@@ -242,6 +252,7 @@ def run(fn: ast.FunctionDef, inputs=TEST_INPUTS) -> list[Trace]:
                 if len(tr.steps) >= MAX_STEPS:
                     raise _StepLimit()
                 loc = frame.f_locals
+                _check_size(loc.values())
                 tr.steps.append((frame.f_lineno - first, tuple(value_bucket(loc.get(s)) for s in SLOTS)))
             return tracer
 
@@ -249,8 +260,12 @@ def run(fn: ast.FunctionDef, inputs=TEST_INPUTS) -> list[Trace]:
         sys.settrace(tracer)
         try:
             tr.result = f(*args)
+            _check_size([tr.result])
         except _StepLimit:
             tr.outcome = "timeout"
+        except _TooLarge:
+            tr.outcome = "error"
+            tr.result = "a number too large to show"  # as in the browser port
         except Exception as e:  # ZeroDivisionError, UnboundLocalError, …
             tr.outcome = "error"
             tr.result = type(e).__name__
