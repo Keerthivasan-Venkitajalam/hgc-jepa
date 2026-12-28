@@ -165,16 +165,16 @@ def test_ties_are_averaged_exactly():
 
 def test_orders_cover_every_edit_and_the_tables_add_up():
     torch.manual_seed(0)
-    models = {"m": LatentExecutionModel(32).eval(), "n": LatentExecutionModel(32).eval()}
+    models = {"m": LatentExecutionModel(32).eval(), "m-2": LatentExecutionModel(32).eval()}
     case = small_case()
     for method, model in (("random", None), ("ochiai", None), ("model", models["m"]), ("ochiai+model", models["m"])):
         assert sorted(itertools.chain(*ordered(method, case, model))) == list(range(len(case.actions)))
     assert len(ordered("random", case)) == 1
     rows = one_edit([case], models, ks=(1, len(case.actions)))
-    assert rows[0][f"ochiai+model/n@{len(case.actions)}"] == 1
-    mean = average_models(rows, ["m", "n"])[0]
-    assert mean["model@1"] == (rows[0]["model/m@1"] + rows[0]["model/n@1"]) / 2
-    table = summarise(rows, (1,), ["m", "n"], ("", " correct"))
+    assert rows[0][f"ochiai+model/m-2@{len(case.actions)}"] == 1
+    mean = average_models(rows, ["m", "m-2"])[0]
+    assert mean["model@1"] == (rows[0]["model/m@1"] + rows[0]["model/m-2@1"]) / 2
+    table = summarise(rows, (1,), ["m", "m-2"], ("", " correct"))
     assert table["bugs"] == 1
     assert table["ochiai+model - ochiai@1"][0] == pytest.approx(table["ochiai+model@1"][0] - table["ochiai@1"][0], abs=1e-4)
     broken = random_bugs([case], INPUT_SETS["trained"])

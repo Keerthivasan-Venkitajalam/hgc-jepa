@@ -178,9 +178,9 @@ def average_models(rows: list[dict], names: list[str]) -> list[dict]:
     for r in rows:
         extra = {}
         for key in r:
-            method, _, rest = key.partition(f"/{names[0]}")
+            method, _, rest = key.partition(f"/{names[0]}@")
             if rest:
-                extra[method + rest] = sum(r[f"{method}/{n}{rest}"] for n in names) / len(names)
+                extra[f"{method}@{rest}"] = sum(r[f"{method}/{n}@{rest}"] for n in names) / len(names)
         out.append(r | extra)
     return out
 

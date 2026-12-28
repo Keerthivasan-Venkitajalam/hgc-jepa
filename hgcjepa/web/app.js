@@ -755,6 +755,7 @@ function play(jobs, report) {
 }
 
 let halt = null;
+$('race-lead').textContent = `Better than luck, but no miracle. On ${data.bugs.length} real mistakes that one change can repair, the network alone is not quite as good as an old trick that learns nothing: look first at the lines that run when the answer is wrong. Using both is better than either.`;
 const LABELS = { 'race-real': `Run all ${data.bugs.length} real mistakes`, 'race-random': 'Try 200 random programs' };
 function compete(button, total, jobs, done) {
   const note = $('race-note');
@@ -795,7 +796,7 @@ const threads = Math.min(8, Math.max(1, (navigator.hardwareConcurrency ?? 2) - 1
 $('race-real').onclick = () => {
   const pairs = shuffle(data.bugs).map(([, , right, wrong]) => [right, wrong]);
   const jobs = Array.from({ length: threads }, (_, i) => ({ bugs: pairs.filter((_, j) => j % threads === i) }));
-  compete($('race-real'), pairs.length, jobs, () => `/*REAL_NOTE*/`);
+  compete($('race-real'), pairs.length, jobs, () => `${runs} mistakes from ${new Set(data.bugs.map(([problem]) => problem)).size} contest problems, every one of them run just now on this page. Three more trained copies of the network gave similar numbers; the project’s README has them all, with their margins.`);
 };
 $('race-random').onclick = () => {
   const total = 200;
