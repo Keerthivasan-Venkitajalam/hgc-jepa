@@ -93,8 +93,9 @@ def make_case(problem: str, bug: ast.FunctionDef, good: ast.FunctionDef, inputs)
 
 
 @torch.no_grad()
-def ordered(method: str, case: Case, model: LatentExecutionModel | None = None) -> list[list[int]]:
-    """The edits in the order `method` tries them, as groups that tie."""
+def ordered(method: str, case: Case, model: LatentExecutionModel | None = None, goal_traces=None) -> list[list[int]]:
+    """The edits in the order `method` tries them, as groups that tie. `goal_traces` gives the model
+    another goal than the accepted program's execution, to see what the goal is worth."""
     n = len(case.actions)
     suspicion = [0.0] * n
     if method in ("ochiai", "ochiai+model"):
@@ -102,7 +103,7 @@ def ordered(method: str, case: Case, model: LatentExecutionModel | None = None) 
         suspicion = [by_line.get(lines[a.node], 0.0) for a in case.actions]
     energy = [0.0] * n
     if method in ("model", "ochiai+model"):
-        goal = model.target(*stack_traces([case.goal_traces]))
+        goal = model.target(*stack_traces([goal_traces or case.goal_traces]))
         energy = score_edits(model, case.bug, stack_traces([case.traces]), goal)[1].tolist()
     groups: dict[tuple, list[int]] = {}
     for i, key in enumerate(zip((-s for s in suspicion), energy, strict=True)):
@@ -124,7 +125,7 @@ def found_within(groups: list[list[int]], repairs: set[int], k: int, among: set[
     return 0.0
 
 
-def one_edit(cases: list[Case], models: dict[str, LatentExecutionModel], ks=KS) -> list[dict]:
+def one_edit(cases: list[Case], models: dict[str, LatentExecutionModel], ks=KS, goal_traces=None) -> list[dict]:
     """For every case that one edit can repair: how likely each order is to reach a repair in k tries."""
     rows = []
     for c in cases:
@@ -139,7 +140,7 @@ def one_edit(cases: list[Case], models: dict[str, LatentExecutionModel], ks=KS) 
         }
         orders = {m: ordered(m, c) for m in ("random", "ochiai")}
         for name, model in models.items():
-            orders |= {f"{m}/{name}": ordered(m, c, model) for m in ("model", "ochiai+model")}
+            orders |= {f"{m}/{name}": ordered(m, c, model, goal_traces) for m in ("model", "ochiai+model")}
         for m, groups in orders.items():
             for k in ks:
                 row[f"{m}@{k}"] = found_within(groups, c.plausible, k)

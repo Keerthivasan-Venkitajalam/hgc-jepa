@@ -4,6 +4,7 @@ known; a run stops by itself after 15 minutes, and the same command goes on wher
     python scripts/real_bugs.py one trained       # one-edit repair, and the control with random edits
     python scripts/real_bugs.py one positive
     python scripts/real_bugs.py two trained       # two-edit search on 200 bugs no single edit repairs
+    python scripts/real_bugs.py goal trained      # added later: the model with the goal of an unrelated bug
     python scripts/real_bugs.py report            # writes runs/real/summary.json and prints it
 """
 
@@ -16,6 +17,7 @@ from pathlib import Path
 import torch
 
 from hgcjepa.cli import load_model
+from hgcjepa.programs import run
 from hgcjepa.realbugs import INPUT_SETS, KS, load_bugs, make_case, one_edit, parse, random_bugs, summarise, two_edit
 
 NAMES = ["main", "main-seed1", "main-rollout", "main-rollout-seed1"]
@@ -61,6 +63,8 @@ def main() -> None:
         assert len(one) == len(bugs), "finish the one-edit run first"
         hard = sorted(r["bug"] for r in one if r["shows"] and not r["plausible"])
         todo = random.Random(0).sample(hard, min(TWO_EDIT_BUGS, len(hard)))
+    if kind == "goal":
+        todo = [i for i in todo if bugs[i].repairs]
     done = {r["bug"] for r in lines(path)}
     OUT.mkdir(parents=True, exist_ok=True)
     start = time.time()
@@ -78,6 +82,9 @@ def main() -> None:
                     row |= pack(one_edit([case], models)[0], KS, ("", " correct"))
                 if control := random_bugs([case], inputs, seed=i):
                     row["control"] = pack(one_edit(control, models)[0], KS, ("", " correct"))
+            elif case and kind == "goal":
+                other = random.Random(i).choice([b for b in bugs if b.repairs and b.problem != case.problem])
+                row |= pack(one_edit([case], models, goal_traces=run(parse(other.good), inputs))[0], KS, ("", " correct"))
             elif case:
                 row |= pack(two_edit([case], models, inputs, BUDGETS, SEEDS)[0], BUDGETS, ("",))
             out.write(json.dumps(row) + "\n")
@@ -96,6 +103,8 @@ def report() -> None:
             repairable = [unpack(r, KS, ends) for r in one if r["plausible"]]
             out[f"one-{which}"] = {"shown": len(one)} | summarise(repairable, KS, NAMES, ends)
             out[f"control-{which}"] = summarise([unpack(r["control"], KS, ends) for r in one if "control" in r], KS, NAMES, ends)
+        if goal := lines(OUT / f"goal-{which}.jsonl"):
+            out[f"goal-{which}"] = summarise([unpack(r, KS, ends) for r in goal], KS, NAMES, ends)
         if two := lines(OUT / f"two-{which}.jsonl"):
             out[f"two-{which}"] = summarise([unpack(r, BUDGETS, ("",)) for r in two], BUDGETS, NAMES)
     (OUT / "summary.json").write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8", newline="\n")

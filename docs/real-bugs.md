@@ -46,3 +46,7 @@ One thing to keep in mind when reading the results: the model's goal is the acce
 
 - **A cap on the size of numbers.** The first run did not finish and saved nothing: in one of the 1,850 programs (a greatest common divisor), one of the edits squares a number on every pass of a loop, which fills the memory long before the tracer's 160 steps are over. `run` now stops a program once a number passes 100,000 bits and records an error, as the browser version always did. Rebuilding 27,200 stored traces of the random programs, and all 64,974 edits of the published test set, gives the same results with the cap as without it.
 - **The control's random edit** is drawn with the bug's own number as the seed instead of one seed for all, so that a run can stop and go on.
+
+### Added after the one-edit results on the trained inputs were seen
+
+- **A wrong goal.** The model beating a random order inside Ochiai's lines does not show that it aims at the goal: it could simply have learned which kinds of edits tend to be repairs. So the same bugs are ranked again with the goal of an unrelated bug from another problem (drawn with the bug's number as the seed). Whatever is left of the gain then has nothing to do with the goal. This is exploratory: it was not part of the plan.
