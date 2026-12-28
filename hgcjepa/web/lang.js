@@ -400,11 +400,11 @@ function runOnce(fn, args, assigned, record) {
 }
 
 /** Runs f on each test input: [{ steps: [[line, …value buckets]…], outcome, result, bucket }…]. */
-export function run(fn, record = true) {
+export function run(fn, record = true, inputs = TEST_INPUTS) {
   numberLines(fn);
   const assigned = new Set(PARAMS);
   for (const n of preorder(fn)) if (n.t === 'Name' && n.ctx.t === 'Store') assigned.add(n.id);
-  return TEST_INPUTS.map((args) => runOnce(fn, args, assigned, record));
+  return inputs.map((args) => runOnce(fn, args, assigned, record));
 }
 
 /** Observable behaviour, as a comparable string. */

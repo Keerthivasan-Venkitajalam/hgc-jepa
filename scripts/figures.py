@@ -346,9 +346,9 @@ def real_chart(s: dict, t: dict) -> str:
     ]
     parts = (
         ("real", ks, f"{real['bugs']:,} mistakes people made: fixed within k tries", "k"),
-        ("control", ks, f"The same programs, {control['bugs']:,} random edits", "k"),
+        ("control", ks, f"{control['bugs']:,} random edits of such programs", "k"),
     )
-    below = f"Small contest programs from {real['problems']} problems, one edit to repair. Bands span {len(models)} trained models."
+    below = f"Small contest programs that one edit repairs. Bands span {len(models)} trained models."
     return tries_chart(runs, t, parts, "Real bugs", below, 0.85)
 
 

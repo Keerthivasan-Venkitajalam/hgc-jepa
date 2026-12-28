@@ -202,7 +202,29 @@ The four runs are main, main second seed, main + rollout loss, and its second se
 
 So the honest version of the notes' claim, at this scale: latent prediction is **not** a substitute for a classical fault localiser, but it is a useful complement to one. That is the setting worth scaling up.
 
-@@REAL@@
+### On bugs people really made
+
+Everything above uses random programs with random edits. The next question is whether it holds for mistakes people make. From 50,751 pairs of a wrong and an accepted contest program ([Project CodeNet](https://github.com/IBM/Project_CodeNet), through [RunBugRun](https://huggingface.co/datasets/ASSERT-KTH/RunBugRun-Final)), 1,850 can be written in the toy language. Every translation was checked against an independent interpreter on 152 inputs. The models are the same four, not retrained. The plan was committed before any result, and [docs/real-bugs.md](docs/real-bugs.md) has it with the later changes and all tables.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/real-dark.svg">
+  <img alt="Share of bugs fixed against tries, for 833 mistakes people made and for random edits of the same programs. In both, Ochiai plus the model is highest, then Ochiai, then the model alone, then random." src="docs/real-light.svg" width="880">
+</picture>
+
+**833 real mistakes that one edit repairs** (the share fixed within k tries):
+
+| order | k = 1 | k = 5 | k = 10 | k = 20 |
+|---|---|---|---|---|
+| random | 0.034 | 0.160 | 0.296 | 0.517 |
+| **Ochiai** (no learning) | 0.055 | 0.247 | 0.433 | 0.686 |
+| model, four runs | 0.038–0.066 | 0.205–0.244 | 0.372–0.413 | 0.616–0.645 |
+| **Ochiai + model**, four runs | 0.067–0.110 | 0.270–0.360 | 0.514–0.552 | 0.771–0.799 |
+| gain over Ochiai, mean of four (95%) | +0.027 (+0.012 to +0.044) | +0.061 (+0.038 to +0.084) | +0.102 (+0.075 to +0.129) | +0.104 (+0.072 to +0.138) |
+
+- **It holds, with a smaller gain at the first guess.** Ochiai with the model comes first, then Ochiai, then the model alone. On average the first guess is right 8.2% of the time instead of 5.5%. On a second set of inputs the gain at the first guess is not clear (+0.013, −0.001 to +0.030), but at ten tries it is (+0.082, +0.049 to +0.116).
+- **It aims at the goal.** Given the goal of an unrelated bug, the model does worse than random and adds nothing to Ochiai.
+- **Two edits: no help.** On 200 bugs that need more than one edit, Ochiai repairs 0.10 within 100 executions and Ochiai with the model 0.09 (−0.009, −0.027 to +0.006). The gain on random two-edit bugs does not carry over.
+- **Passing four inputs is not being right.** About a third of these repairs fail on other inputs. Counting only correct ones, the first guess goes from 3.8% to 5.2%.
 
 ### What would test the notes properly
 
@@ -238,7 +260,7 @@ hgcjepa live        # writes hgcjepa-live.html (3 MB) and opens it
   <img alt="The live page: a wrong contest program on black glass next to a board of lamps, one per possible change. The network's tries go out one by one until a green lamp marks the first change that works, and three counters compare your tries, the network's and blind luck." src="docs/live-light.png" width="900">
 </picture>
 
-The page shows a program that is wrong, usually one of the real mistakes above, and asks what you would change first. Click any underlined part to try your own idea, or press the key and the model's order is run one change at a time until something works. Three counters keep score: you, the network, and blind luck. A switch hands the order to Ochiai fault localisation, or to both together, and a second panel runs all 833 real mistakes, or 200 random programs, while you watch. You can also write your own program. Every real mistake has its own link (the number after `#` is the submission id).
+The page shows a program that is wrong, usually one of the real mistakes above, and asks what you would change first. Click any underlined part to try your own idea, or press the key and the model's order is run one change at a time until something works. Three counters keep score: you, the network, and blind luck. When a change passes the four calls but is still wrong elsewhere, the page says so and shows where. A switch hands the order to Ochiai fault localisation, or to both together, and a second panel runs all 833 real mistakes, or 200 random programs, while you watch. You can also write your own program. Every real mistake has its own link (the number after `#` is the submission id).
 
 This is the real model, not a recording: `hgcjepa/web` is a plain-JavaScript port of the language, the tracer, the graph builder, the forward pass and the fault localisation. `tests/test_web.py` holds it to the original, on random, handwritten and real programs. The traces, edits, graphs and suspicious lines must be identical to the Python ones, and the energies must match PyTorch's (both in double precision) to 1e-7. The file works offline and its security policy blocks every network request.
 

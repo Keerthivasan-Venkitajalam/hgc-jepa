@@ -284,7 +284,7 @@ document.addEventListener('keydown', (e) => {
 // --- writing a program
 
 function edit(on) {
-  for (const id of ['code', 'table', 'undo', 'sources']) $(id).hidden = on;
+  for (const id of ['code', 'table', 'undo', 'sources', 'origin', 'task']) $(id).hidden = on;
   for (const id of ['editor', 'writing']) $(id).hidden = !on;
 }
 function check() {
@@ -405,7 +405,7 @@ function renderBoard() {
     go.textContent = { network: 'Let the network try', lines: 'Try the failing lines', both: 'Try both together' }[method];
   } else if (changes && past.length) {
     verdict.classList.add('good');
-    verdict.replaceChildren(el('b', {}, `You repaired it in ${plural(changes, 'change')}.`), ...authorsFix());
+    verdict.replaceChildren(el('b', {}, `You repaired it in ${plural(changes, 'change')}.`), ...stillWrong(bug), ...authorsFix());
     go.textContent = kind === 'own' ? 'Break it for me' : 'Another real mistake';
   } else {
     verdict.replaceChildren(el('b', {}, 'Nothing is broken yet.'), ' Click an underlined part of the program and change it, or let the page do it.');
@@ -444,13 +444,23 @@ function renderTop(tried) {
   );
 }
 
+/** Passing the four calls is not being right: the first other call on a 12 × 12 grid that still goes wrong. */
+const GRID = Array.from({ length: 144 }, (_, i) => [1 + Math.floor(i / 12), 1 + (i % 12)]);
+function stillWrong(program) {
+  const [want, have] = [good, program].map((fn) => run(fn, false, GRID));
+  const i = want.findIndex((t, j) => t.outcome === 'return' && showResult(t) !== showResult(have[j]));
+  if (i < 0) return [];
+  return [' This change only works on these four calls, though: ', el('code', {}, `f(${GRID[i].join(', ')})`), ` gives ${short(showResult(have[i]))} and should give ${short(showResult(want[i]))}.`];
+}
+
+const bare = (line) => line.trim().replace(/:$/, '');
 /** What the script's author changed, when it was one line. */
 function authorsFix() {
   if (kind !== 'real') return [];
   const [a, b] = [print(first).map(lineText), print(good).map(lineText)];
   const changed = diffLines(a, b).filter((d) => d.changed);
   if (changed.length !== 1 || changed[0].old === undefined || changed[0].new === undefined) return [];
-  return [' Its author turned ', el('code', {}, a[changed[0].old].trim()), ' into ', el('code', {}, b[changed[0].new].trim()), '.'];
+  return [' The author turned ', el('code', {}, bare(a[changed[0].old])), ' into ', el('code', {}, bare(b[changed[0].new])), '.'];
 }
 
 function letItTry() {
@@ -487,7 +497,7 @@ function finish(lamps) {
   const verdict = $('verdict');
   verdict.className = `verdict${tries < luck ? ' good' : ''}`;
   const compared = tries < luck ? ` Blind luck needs ${luck} on average.` : tries === luck ? ' Blind luck needs as many on average.' : ` Blind luck is quicker here: ${luck} on average.`;
-  verdict.replaceChildren(el('b', {}, tries === 1 ? 'Right on the first try.' : `It took ${tries} tries.`), compared, ...authorsFix());
+  verdict.replaceChildren(el('b', {}, tries === 1 ? 'Right on the first try.' : `It took ${tries} tries.`), compared, ...stillWrong(applyAction(bug, order[hit].action)), ...authorsFix());
   $('go').disabled = false;
   $('go').textContent = kind === 'random' ? 'Another random program' : kind === 'own' ? 'Break it again' : 'Another real mistake';
   renderTop(tries);
