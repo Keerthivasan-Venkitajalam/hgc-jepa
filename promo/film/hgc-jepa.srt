@@ -1,0 +1,231 @@
+1
+00:00:00,900 --> 00:00:03,000
+A film about guessing.
+
+2
+00:00:03,950 --> 00:00:06,820
+Three apples. Five slices.
+
+3
+00:00:06,970 --> 00:00:09,570
+An apple makes three slices.
+
+4
+00:00:09,570 --> 00:00:11,620
+Two slices make a pie.
+
+5
+00:00:11,770 --> 00:00:13,860
+So, how many pies?
+
+6
+00:00:14,710 --> 00:00:15,850
+Seven.
+
+7
+00:00:16,700 --> 00:00:19,700
+Somebody wrote a program to work that out.
+
+8
+00:00:19,850 --> 00:00:21,600
+It says four.
+
+9
+00:00:22,350 --> 00:00:25,030
+One small thing in it is wrong.
+
+10
+00:00:25,030 --> 00:00:27,870
+There are forty small things you could change.
+
+11
+00:00:27,870 --> 00:00:29,960
+Only one of them is right.
+
+12
+00:00:30,310 --> 00:00:33,110
+You could bake all forty, and see.
+
+13
+00:00:34,060 --> 00:00:36,550
+Or you could do what a good cook does.
+
+14
+00:00:36,550 --> 00:00:39,350
+Read the recipe, and imagine.
+
+15
+00:00:40,200 --> 00:00:43,650
+This is H-GC-JEPA.
+
+16
+00:00:43,650 --> 00:00:45,653
+A small network that learned by
+
+17
+00:00:45,653 --> 00:00:48,320
+watching three thousand programs run.
+
+18
+00:00:48,570 --> 00:00:52,870
+JEPA is short for joint embedding predictive architecture.
+
+19
+00:00:52,870 --> 00:00:55,540
+A big name for a simple idea.
+
+20
+00:00:55,790 --> 00:00:59,340
+Don’t picture every crumb. Picture the pie.
+
+21
+00:01:00,090 --> 00:01:04,040
+When a program runs, it leaves a long trail of steps.
+
+22
+00:01:04,040 --> 00:01:07,771
+JEPA boils that trail down to sixty-four numbers.
+
+23
+00:01:07,771 --> 00:01:09,240
+The gist of it.
+
+24
+00:01:09,590 --> 00:01:12,140
+Then it practises one thing.
+
+25
+00:01:12,140 --> 00:01:14,836
+Look at the recipe. Look at the change.
+
+26
+00:01:14,836 --> 00:01:17,410
+Guess the gist of what comes out.
+
+27
+00:01:17,460 --> 00:01:21,360
+Check the guess against the real run. Correct itself.
+
+28
+00:01:21,360 --> 00:01:25,310
+24,000 changes, ten times over.
+
+29
+00:01:25,660 --> 00:01:27,340
+Why does that work?
+
+30
+00:01:27,340 --> 00:01:31,190
+Because crumbs are hard to guess, and you don’t need them.
+
+31
+00:01:31,440 --> 00:01:33,595
+And because a guess and a real run
+
+32
+00:01:33,595 --> 00:01:35,850
+end up as the same kind of numbers,
+
+33
+00:01:35,850 --> 00:01:37,820
+you can lay them side by side,
+
+34
+00:01:37,820 --> 00:01:40,330
+and see which guess lands closest.
+
+35
+00:01:40,880 --> 00:01:42,990
+Show it the run you wanted.
+
+36
+00:01:43,040 --> 00:01:45,260
+It pictures where each change would lead,
+
+37
+00:01:45,260 --> 00:01:48,080
+and lines them up, best guess first.
+
+38
+00:01:48,230 --> 00:01:50,200
+Nothing is baked yet.
+
+39
+00:01:50,550 --> 00:01:53,930
+Fifteen of those changes would burn the kitchen down.
+
+40
+00:01:53,980 --> 00:01:56,410
+It put all fifteen at the back.
+
+41
+00:01:57,060 --> 00:02:00,210
+First guess. One pie. No.
+
+42
+00:02:00,460 --> 00:02:04,080
+Second guess. Divide by two, not by three.
+
+43
+00:02:04,130 --> 00:02:05,760
+Seven pies.
+
+44
+00:02:07,010 --> 00:02:10,210
+Blind luck needs about twenty tries for that.
+
+45
+00:02:10,860 --> 00:02:12,446
+It isn’t always this good.
+
+46
+00:02:12,446 --> 00:02:14,910
+Most of its first guesses are wrong.
+
+47
+00:02:15,160 --> 00:02:18,316
+And an old trick, that only asks which lines fail,
+
+48
+00:02:18,316 --> 00:02:20,090
+does better on its own.
+
+49
+00:02:20,340 --> 00:02:22,480
+But put the two together.
+
+50
+00:02:22,630 --> 00:02:27,755
+On 833 real mistakes, each one change away from right,
+
+51
+00:02:27,755 --> 00:02:30,850
+ten tries fix 53 in a hundred.
+
+52
+00:02:30,850 --> 00:02:33,400
+The old trick alone, 43.
+
+53
+00:02:33,750 --> 00:02:35,778
+More than a quarter of those still
+
+54
+00:02:35,778 --> 00:02:37,750
+come apart on other numbers.
+
+55
+00:02:38,200 --> 00:02:40,780
+It’s a small network, for small programs.
+
+56
+00:02:40,780 --> 00:02:43,430
+And it has never tasted a pie.
+
+57
+00:02:44,480 --> 00:02:46,180
+Have a guess yourself.
+
+58
+00:02:46,180 --> 00:02:47,810
+It runs in your browser.

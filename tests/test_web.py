@@ -197,6 +197,13 @@ def test_live_page_is_self_contained(page):
     assert page.count("@font-face") == 4
 
 
+def test_live_page_shows_the_film_only_when_asked(page):
+    assert not re.search(r"<video|FILM|media-src", page)
+    with_film = live_html(*load_model(), film="film")
+    assert re.findall(r'(?:src|poster)="([^"]+)"', with_film) == ["film.mp4", "film.jpg", "film.vtt"]
+    assert "media-src 'self'" in with_film
+
+
 @needs_node
 def test_live_page_scripts_parse(page, tmp_path):
     # The modules are joined into one scope, so two of them using one name would break the page.

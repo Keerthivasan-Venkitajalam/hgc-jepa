@@ -14,9 +14,13 @@ Predicts what an edit will do to a program's execution without running it: a hyp
 [![CI](https://img.shields.io/github/actions/workflow/status/Keerthivasan-Venkitajalam/hgc-jepa/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/Keerthivasan-Venkitajalam/hgc-jepa/actions/workflows/ci.yml)
 [![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-1F6FEB?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0id2hpdGUiPjxwYXRoIGQ9Ik00IDRoMTF2MmgtMTF6TTQgOWgxNnYyaC0xNnpNNCAxNGgxNnYyaC0xNnpNNCAxOWgxMXYyaC0xMXoiLz48L3N2Zz4=&logoColor=white)](https://deepwiki.com/Keerthivasan-Venkitajalam/hgc-jepa)
 
-**[Try it live](https://keerthivasan-venkitajalam.github.io/hgc-jepa/)** • [What is implemented](#what-is-implemented) • [Results](#results) • [Against classical repair](#against-classical-program-repair) • [Real bugs](#on-bugs-people-really-made) • [Try it in the browser](#try-it-in-the-browser) • [Run](#run) • [Citing](#citing)
+**[Try it live](https://keerthivasan-venkitajalam.github.io/hgc-jepa/)** • [The film](https://keerthivasan-venkitajalam.github.io/hgc-jepa/#film) • [What is implemented](#what-is-implemented) • [Results](#results) • [Against classical repair](#against-classical-program-repair) • [Real bugs](#on-bugs-people-really-made) • [Try it in the browser](#try-it-in-the-browser) • [Run](#run) • [Citing](#citing)
 
 </div>
+
+https://github.com/user-attachments/assets/6547a4e3-9a4d-4f36-b4a8-47daada98b0b
+
+*A film about guessing: what a joint embedding predictive architecture is, why it works, and where it does not, told with apple pies. Best with sound. The program in it is [on the live page](https://keerthivasan-venkitajalam.github.io/hgc-jepa/#837814), and [the film’s own notes](promo/film/README.md) say how it was made.*
 
 ---
 

@@ -29,7 +29,11 @@ jobs:
           python-version: "3.12"
       - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
       - run: pip install -e .
-      - run: mkdir site && hgcjepa live --no-open --out site/index.html && touch site/.nojekyll
+      - run: mkdir site && hgcjepa live --no-open --film film --out site/index.html && touch site/.nojekyll
+      - run: |
+          cp promo/film/hgc-jepa.mp4 site/film.mp4
+          cp promo/film/hgc-jepa.vtt site/film.vtt
+          cp promo/film/poster.jpg site/film.jpg
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: site

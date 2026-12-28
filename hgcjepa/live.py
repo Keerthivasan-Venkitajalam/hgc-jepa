@@ -51,7 +51,25 @@ def bundle(sources: list[str]) -> str:
     return "\n".join(joined)
 
 
-def live_html(model: LatentExecutionModel, meta: dict) -> str:
+FILM_LINK = '<p><a href="#film">Watch the film</a>: what JEPA means, with pies.</p>'
+FILM = """<section class="unit film" id="film" aria-labelledby="h-film">
+    <div>
+      <h2 id="h-film">A film about guessing</h2>
+      <p>Three apples, five slices, and a program that cannot count pies. What JEPA stands for, why it works,
+      and where it does not. Under three minutes, best with sound.</p>
+      <p><a href="#837814" id="pie">Try the program from the film</a></p>
+    </div>
+    <div class="glass screen">
+      <video id="reel" controls playsinline preload="none" width="1440" height="1080" src="{film}.mp4" poster="{film}.jpg"
+        aria-label="A film about guessing, with sound"><track kind="captions" src="{film}.vtt" srclang="en" label="English"></video>
+      <button id="play" class="key go" hidden>Play with sound</button>
+    </div>
+  </section>
+"""
+
+
+def live_html(model: LatentExecutionModel, meta: dict, film: str | None = None) -> str:
+    """The page. With `film`, it also shows `film`.mp4, .jpg and .vtt from next to it, and is no longer one file."""
     args = meta.get("args", {})
     if args.get("euclidean") or args.get("code_only"):
         raise ValueError("the page implements the main model only (hyperbolic, with observed execution)")
@@ -74,4 +92,7 @@ def live_html(model: LatentExecutionModel, meta: dict) -> str:
     }.items():
         assert page.count(slot) == 1, slot
         page = page.replace(slot, text)
+    page = page.replace("<!--FILM-LINK-->", FILM_LINK if film else "").replace("<!--FILM-->", FILM.format(film=film) if film else "")
+    if film:
+        page = page.replace("img-src data:;", "img-src data: 'self'; media-src 'self';", 1)
     return page

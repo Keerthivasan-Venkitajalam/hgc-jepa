@@ -841,6 +841,40 @@ $('about').textContent = `The network has ${model.parameters.toLocaleString('en'
 for (const id in LABELS) $(id).textContent = LABELS[id];
 new ResizeObserver(() => drawRace()).observe($('race').parentElement);
 renderTable();
-const asked = data.bugs.find(([, id]) => `#${id}` === location.hash);
-if (asked) start(asProgram(asked));
+const asked = () => data.bugs.find(([, id]) => `#${id}` === location.hash);
+if (asked()) start(asProgram(asked()));
 else nextReal();
+addEventListener('hashchange', () => {
+  if (!asked()) return;
+  $('reel')?.pause();
+  start(asProgram(asked()));
+  scrollTo({ top: 0, behavior: still.matches ? 'auto' : 'smooth' });
+});
+
+// The film, on the website only. It runs silently while it is in view; the key starts it again with sound.
+if ($('reel')) {
+  const [film, play] = [$('reel'), $('play')];
+  let heard = false;
+  film.controls = false;
+  play.hidden = false;
+  const listen = () => {
+    heard = true;
+    play.hidden = true;
+    film.loop = film.muted = false;
+    film.controls = true;
+    film.currentTime = 0;
+    film.play();
+    film.focus();
+  };
+  play.onclick = listen;
+  film.onclick = () => heard || listen();
+  if (!still.matches && !navigator.connection?.saveData) {
+    film.loop = film.muted = true;
+    const watch = ([e]) => {
+      if (heard) return;
+      if (e.isIntersecting) film.play().catch(() => {});
+      else film.pause();
+    };
+    new IntersectionObserver(watch, { threshold: 0.4 }).observe(film);
+  }
+}

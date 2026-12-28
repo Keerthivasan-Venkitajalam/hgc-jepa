@@ -236,8 +236,8 @@ def cmd_live(args) -> int:
     from .live import live_html
 
     out = Path(args.out)
-    out.write_text(live_html(*load_model(args.model)), encoding="utf-8", newline="\n")
-    print(f"Wrote {out} ({out.stat().st_size / 1e6:.1f} MB, works offline)")
+    out.write_text(live_html(*load_model(args.model), film=args.film), encoding="utf-8", newline="\n")
+    print(f"Wrote {out} ({out.stat().st_size / 1e6:.1f} MB, {'needs its film next to it' if args.film else 'works offline'})")
     if args.open:
         webbrowser.open(out.resolve().as_uri())
     return 0
@@ -330,6 +330,7 @@ def main(argv: list[str] | None = None) -> int:
     v = sub.add_parser("live", help="write the model as a self-contained web page and open it")
     v.add_argument("--out", default="hgcjepa-live.html", metavar="PATH")
     v.add_argument("--model", help="model.pt from `hgcjepa train` (default: the bundled main model)")
+    v.add_argument("--film", metavar="NAME", help="also show NAME.mp4, NAME.jpg and NAME.vtt, which must lie next to the page")
     v.add_argument("--no-open", dest="open", action="store_false", help="only write the file")
     sub.add_parser("train", help="train a model (see `hgcjepa train --help`)")
     sub.add_parser("experiments", help="main run, second seed and ablations")

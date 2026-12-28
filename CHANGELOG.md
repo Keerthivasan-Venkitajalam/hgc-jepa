@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+- A film about what the project does and why it works, in the README and on the live page, with everything that makes it in `promo/film`. `hgcjepa live --film NAME` puts a film next to the page; without it the page is still one offline file.
+- A link to one real mistake now also works while the page is open.
+
 ## [0.5.0] - 2026-12-28
 
 ### Added

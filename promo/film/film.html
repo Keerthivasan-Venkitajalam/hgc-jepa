@@ -1,0 +1,32 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>A film about guessing</title>
+<style>
+  @font-face { font-family: Caprasimo; src: url(fonts/caprasimo.woff2); }
+  @font-face { font-family: Jost; src: url(fonts/jost.woff2); font-weight: 100 900; }
+  @font-face { font-family: 'Courier Prime'; src: url(fonts/courier-prime.woff2); font-weight: 700; }
+  body { margin: 0; background: #0d0805; }
+  canvas { display: block; }
+</style>
+<canvas id="screen" width="1440" height="1080"></canvas>
+<script type="module">
+  import { press, print, wipe } from './art.mjs';
+  import { paintAt, thumbnail } from './scenes.mjs';
+  import { FPS } from './lines.mjs';
+  await Promise.all(['400 40px Caprasimo', '500 40px Jost', '700 40px "Courier Prime"'].map((f) => document.fonts.load(f)));
+  press();
+  const out = document.getElementById('screen').getContext('2d');
+  // The camera takes every drawing twice, as cartoons did. Only grain, dust and the gate change on every frame.
+  window.seek = (frame) => {
+    wipe();
+    paintAt((Math.floor(frame / 2) * 2) / FPS);
+    print(out, frame);
+  };
+  window.thumbnail = () => {
+    wipe();
+    thumbnail();
+    print(out, 0);
+  };
+  window.seek(Number(new URLSearchParams(location.search).get('f') ?? 0));
+  window.ready = true;
+</script>

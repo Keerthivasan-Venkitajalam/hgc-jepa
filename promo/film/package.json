@@ -1,0 +1,6 @@
+{
+  "name": "hgc-jepa-film",
+  "private": true,
+  "type": "module",
+  "dependencies": { "playwright-core": "^1.57.0" }
+}

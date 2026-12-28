@@ -588,6 +588,32 @@ ol .came.good {
 }
 
 /* the race */
+.film {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 9fr);
+  gap: 22px 30px;
+  align-items: center;
+}
+.film p {
+  margin: 10px 0 0;
+}
+.screen {
+  position: relative;
+  padding: 0;
+}
+.screen video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  cursor: pointer;
+}
+.screen .key {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+}
 .race {
   display: grid;
   grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
@@ -773,6 +799,7 @@ footer p {
 }
 @media (max-width: 900px) {
   .bench,
+  .film,
   .race,
   .scope {
     grid-template-columns: minmax(0, 1fr);

@@ -13,3 +13,4 @@ runs/*/model.pt
 runs/*.log
 runs/**/*.err
 hgcjepa-live.html
+node_modules/
