@@ -14,7 +14,7 @@ Predicts what an edit will do to a program's execution without running it: a hyp
 [![CI](https://img.shields.io/github/actions/workflow/status/Keerthivasan-Venkitajalam/hgc-jepa/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/Keerthivasan-Venkitajalam/hgc-jepa/actions/workflows/ci.yml)
 [![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-1F6FEB?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0id2hpdGUiPjxwYXRoIGQ9Ik00IDRoMTF2MmgtMTF6TTQgOWgxNnYyaC0xNnpNNCAxNGgxNnYyaC0xNnpNNCAxOWgxMXYyaC0xMXoiLz48L3N2Zz4=&logoColor=white)](https://deepwiki.com/Keerthivasan-Venkitajalam/hgc-jepa)
 
-**[Try it live](https://keerthivasan-venkitajalam.github.io/hgc-jepa/)** • [What is implemented](#what-is-implemented) • [Results](#results) • [Against classical repair](#against-classical-program-repair) • [Try it in the browser](#try-it-in-the-browser) • [Run](#run) • [Citing](#citing)
+**[Try it live](https://keerthivasan-venkitajalam.github.io/hgc-jepa/)** • [What is implemented](#what-is-implemented) • [Results](#results) • [Against classical repair](#against-classical-program-repair) • [Real bugs](#on-bugs-people-really-made) • [Try it in the browser](#try-it-in-the-browser) • [Run](#run) • [Citing](#citing)
 
 </div>
 
@@ -108,7 +108,7 @@ Every model beats random picks, both seeds included, by far more than the margin
 | SIGReg alone stabilises training (LeWorldModel) | **Supported, with a twist.** No EMA, stop-gradient or frozen encoder was needed. Removing SIGReg hurt every metric on all three seeds (VoE 0.96 → 0.66 on average). But the embeddings did not collapse without it (effective rank went *up*); SIGReg mattered by shaping a useful geometry, not by preventing collapse in this setup. |
 | Hyperbolic geometry is needed for code hierarchies | **Contradicted here.** Over three seeds the Euclidean encoder is better on ranking (0.247 vs 0.216) and behaviour change (0.722 vs 0.692), with non-overlapping ranges, and on crash and two-step prediction; hyperbolic is only marginally ahead on repair@5 (0.149 vs 0.131), within the spread. Programs this small have shallow trees; deep repositories might differ. |
 | Mamba-2 state-space duality | **Verified mathematically**: the quadratic SSD form equals the linear recurrence (test `test_ssd_quadratic_form_equals_recurrence`), and switching to it cut a training step from about 3 s to 0.65 s on CPU. |
-| Plan thousands of edits in latent space instead of running code | **Weakly supported for one edit, not for two.** One-edit repair beats random picks on every model and seed (0.15–0.19 vs 0.12 at k = 5 over 6,000 programs), a real but small advantage. For two-edit bugs (below), pure latent planning at best matches random plans at k = 50; mixing in a few real executions (hybrid) beats them on every model. Latent prediction works as a ranking aid, not as a replacement for running code. Against classical repair (below), the model alone loses clearly to Ochiai fault localisation, but used inside it, it makes the first guess right 50–80% more often. |
+| Plan thousands of edits in latent space instead of running code | **Weakly supported for one edit, not for two.** One-edit repair beats random picks on every model and seed (0.15–0.19 vs 0.12 at k = 5 over 6,000 programs), a real but small advantage. For two-edit bugs (below), pure latent planning at best matches random plans at k = 50; mixing in a few real executions (hybrid) beats them on every model. Latent prediction works as a ranking aid, not as a replacement for running code. Against classical repair (below), the model alone loses clearly to Ochiai fault localisation, but used inside it, it makes the first guess right 50–80% more often. On 833 bugs people really made, the same order holds, with a smaller gain at the first guess. |
 | Execution-grounded prediction avoids hallucination and reward hacking | **Not tested.** This setup has no generator to hallucinate. Energy-based mismatch detection does work well (VoE). |
 | Observing the current execution helps | Removing the observed execution from the context (code only) cut ranking to 0.19, VoE to 0.84 and two-step prediction from 0.33 to 0.09 (three seeds each), but raised crash AUC from 0.74 to 0.86: crashes are largely visible in the code itself. |
 | Multi-step rollouts in latent space (LeWM / TD-JEPA style) | **Mostly a property of the model already; training on rollouts adds little.** A one-edit model already predicts the state after two edits well (0.44 of 64, chance 0.016). A two-step rollout loss raises that slightly (0.47 / 0.43 vs 0.45 / 0.42 for two seeds) and improves cosine fidelity, but costs crash prediction (AUC 0.82 → 0.75 on both seeds). |
@@ -202,9 +202,11 @@ The four runs are main, main second seed, main + rollout loss, and its second se
 
 So the honest version of the notes' claim, at this scale: latent prediction is **not** a substitute for a classical fault localiser, but it is a useful complement to one. That is the setting worth scaling up.
 
+@@REAL@@
+
 ### What would test the notes properly
 
-Real repositories and real bugs (e.g. SWE-bench-style tasks) rather than random functions; much larger models and data; the hierarchical (module-level) predictor; and search over multi-edit plans (the notes' MCTS) instead of single edits. This repository is a working baseline and an evaluation harness for that, not evidence that the approach scales.
+Real repositories (e.g. SWE-bench-style tasks) rather than random functions and small contest programs; much larger models and data; the hierarchical (module-level) predictor; and search over multi-edit plans (the notes' MCTS) instead of single edits. This repository is a working baseline and an evaluation harness for that, not evidence that the approach scales.
 
 ## Run
 
@@ -219,6 +221,7 @@ python -m hgcjepa.train                # main run, ~15 min on CPU; writes runs/m
 python -m hgcjepa.experiments          # main ×2 seeds, rollout ×2 seeds, ablations (resumes finished runs); writes runs/summary.md
 python -m hgcjepa.experiments --reevaluate   # re-score every saved model with the current evaluation
 python -m hgcjepa.train --name main-rollout --rollouts 2   # with the two-step rollout loss (--rollout-weight, default 0.5)
+python scripts/real_bugs.py one trained   # repair of the real bugs (about 12 min; docs/real-bugs.md lists the other runs)
 python -m hgcjepa.cli plan-eval --model runs/main-rollout/model.pt --rollout   # two-edit planning vs random (~5 min); results in runs/plan.json
 ```
 
@@ -227,19 +230,19 @@ python -m hgcjepa.cli plan-eval --model runs/main-rollout/model.pt --rollout   #
 ## Try it in the browser
 
 ```bash
-hgcjepa live        # writes hgcjepa-live.html (2.7 MB) and opens it
+hgcjepa live        # writes hgcjepa-live.html (3 MB) and opens it
 ```
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/live-dark.png">
-  <img alt="The live page: a program with one broken line highlighted, the network's ranking of every possible repair with the real fixes marked, and its five best guesses." src="docs/live-light.png" width="900">
+  <img alt="The live page: a wrong contest program on black glass next to a board of lamps, one per possible change. The network's tries go out one by one until a green lamp marks the first change that works, and three counters compare your tries, the network's and blind luck." src="docs/live-light.png" width="900">
 </picture>
 
-<sub>One of its better moments: a real fix is among its first five guesses 18% of the time.</sub>
+The page shows a program that is wrong, usually one of the 833 real mistakes above, and asks what you would change first. Click any underlined part to try your own idea, or press the key and the model's order is run one change at a time until something works. Three counters keep score: you, the network, and blind luck. A switch hands the order to Ochiai fault localisation, or to both together, and a second panel runs all 833 real mistakes, or 200 random programs, while you watch. You can also write your own program. Every real mistake has its own link (the number after `#` is the submission id).
 
-Click any number, operator or variable to change it, or write your own program, and the model ranks every one-edit repair as you go. The page then runs all of them, to show which really work. It can also break 200 random programs and compare the model with luck, and it draws the program's syntax tree on the Poincaré disk.
+This is the real model, not a recording: `hgcjepa/web` is a plain-JavaScript port of the language, the tracer, the graph builder, the forward pass and the fault localisation. `tests/test_web.py` holds it to the original, on random, handwritten and real programs. The traces, edits, graphs and suspicious lines must be identical to the Python ones, and the energies must match PyTorch's (both in double precision) to 1e-7. The file works offline and its security policy blocks every network request.
 
-This is the real model, not a recording: `hgcjepa/web` is a plain-JavaScript port of the language, the tracer, the graph builder and the forward pass. `tests/test_web.py` holds it to the original. The traces, edits and graphs must be identical to CPython's, and the energies must match PyTorch's (both in double precision) to 1e-7. The file works offline and its security policy blocks every network request.
+`.github/workflows/pages.yml` puts the same page on GitHub Pages.
 
 ## See one repair, step by step
 
@@ -276,6 +279,10 @@ hgcjepa/data.py        triplet dataset, two-edit chains for rollout training, ba
 hgcjepa/train.py       training loop
 hgcjepa/evaluate.py    metrics
 hgcjepa/experiments.py runs and summary table
+hgcjepa/search.py      repair against Ochiai fault localisation and fitness search
+hgcjepa/frontend.py    contest scripts → functions f(x, y), and an independent check of the translation
+hgcjepa/realbugs.py    repair of the real bugs in hgcjepa/bugs
+hgcjepa/web/           the live page and the JavaScript port
 hgcjepa/plan.py        two-edit latent planning (beam search, observed or latent-rollout second step) and its evaluation
 hgcjepa/cli.py         demo, repair, plan-eval
 hgcjepa/explain.py     the --html repair page (template: explain.html)
@@ -294,4 +301,4 @@ If you use this code or its results, please cite it using [CITATION.cff](CITATIO
 
 ## Licence
 
-MIT. PyTorch is BSD-3-Clause.
+MIT, except `hgcjepa/bugs/contest.json`: those programs come from Project CodeNet and are shared under the [CDLA-Permissive-2.0](hgcjepa/bugs/CDLA-Permissive-2.0.txt). PyTorch is BSD-3-Clause.

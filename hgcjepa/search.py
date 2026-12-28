@@ -81,6 +81,11 @@ def fitness(traces, goal_out: tuple) -> int:
     return sum(o == g for o, g in zip(outputs(traces), goal_out, strict=True))
 
 
+def tie_breakers(acts: list[Action], rng: random.Random) -> list[float]:
+    """Random tie-breaking, drawn for every method so that they all see the same stream."""
+    return [rng.random() for _ in acts]
+
+
 def order_edits(
     method: str,
     fn: ast.FunctionDef,
@@ -88,13 +93,16 @@ def order_edits(
     goal_out: tuple,
     model: LatentExecutionModel | None,
     goal: torch.Tensor | None,
-    rng: random.Random,
+    rng: random.Random | None = None,
+    noise: list[float] | None = None,
 ) -> list[Action]:
-    """The order in which `method` tries the single edits of `fn`, given fn's real execution."""
+    """The order in which `method` tries the single edits of `fn`, given fn's real execution.
+    `noise` breaks ties, one number per edit; without it, it is drawn from `rng`."""
     acts = enumerate_actions(fn)
     if not acts:
         return []
-    noise = [rng.random() for _ in acts]  # random tie-breaking, drawn for every method so they see the same stream
+    if noise is None:
+        noise = tie_breakers(acts, rng)
     if method == "random":
         return [a for _, a in sorted(zip(noise, acts, strict=True), key=lambda p: p[0])]
     susp = [0.0] * len(acts)
@@ -117,7 +125,9 @@ class _Node:
     fn: ast.FunctionDef
     depth: int
     fit: int
-    todo: list[Action] = field(default_factory=list)
+    traces: list = field(repr=False)
+    noise: list[float] = field(repr=False)
+    todo: list[Action] | None = None  # in order; found only when the search gets here, which it mostly does not
 
 
 @torch.no_grad()
@@ -135,22 +145,21 @@ def search(
     """Best-first repair search. Returns the number of executions used to find a fix, or None."""
     rng = random.Random(seed)
     traces = run(bug, inputs)
-    root = _Node(bug, 0, fitness(traces, goal_out))
-    root.todo = order_edits(method, bug, traces, goal_out, model, goal, rng)
-    open_nodes = [root]
+    open_nodes = [_Node(bug, 0, fitness(traces, goal_out), traces, tie_breakers(enumerate_actions(bug), rng))]
     for used in range(1, budget + 1):
-        live = [n for n in open_nodes if n.todo]
+        live = [n for n in open_nodes if (n.noise if n.todo is None else n.todo)]
         if not live:
             return None
         node = max(live, key=lambda n: (n.fit, -n.depth))
+        if node.todo is None:
+            node.todo = order_edits(method, node.fn, node.traces, goal_out, model, goal, noise=node.noise)
         child_fn = apply(node.fn, node.todo.pop(0))
         child = run(child_fn, inputs)
         if outputs(child) == goal_out:
             return used
         if node.depth + 1 < max_depth:
-            c = _Node(child_fn, node.depth + 1, fitness(child, goal_out))
-            c.todo = order_edits(method, child_fn, child, goal_out, model, goal, rng)
-            open_nodes.append(c)
+            noise = tie_breakers(enumerate_actions(child_fn), rng)
+            open_nodes.append(_Node(child_fn, node.depth + 1, fitness(child, goal_out), child, noise))
     return None
 
 
