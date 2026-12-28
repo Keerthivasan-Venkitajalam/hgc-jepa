@@ -842,8 +842,10 @@ for (const id in LABELS) $(id).textContent = LABELS[id];
 new ResizeObserver(() => drawRace()).observe($('race').parentElement);
 renderTable();
 const asked = () => data.bugs.find(([, id]) => `#${id}` === location.hash);
+const toFilm = location.hash === '#film'; // the program is about to take over the address
 if (asked()) start(asProgram(asked()));
 else nextReal();
+if (toFilm) $('film')?.scrollIntoView();
 addEventListener('hashchange', () => {
   if (!asked()) return;
   $('reel')?.pause();
