@@ -136,6 +136,7 @@ function cut() {
   join2(f('silent.mp4'), f('voiced.wav'), f('hgc-jepa.mp4'), '256k');
   join2(f('silent.mp4'), f('unvoiced.wav'), f('hgc-jepa-no-voice.mp4'), '256k');
   join2(f('light.mp4'), f('voiced.wav'), join(here, 'hgc-jepa.mp4'), '160k');
+  join2(f('light.mp4'), f('unvoiced.wav'), join(here, 'hgc-jepa-no-voice.mp4'), '160k');
   join2(f('small.mp4'), f('voiced.wav'), f('hgc-jepa-github.mp4'), '64k');
 }
 const frames = (from = 0, to = END) => {

@@ -2,14 +2,18 @@
 
 Under three minutes, 4:3, in four inks. Three apples, five slices, a program that says four pies, and what a joint embedding predictive architecture does about it.
 
+Why it looks and sounds the way it does, and what every claim in it rests on: [**`WHY.md`**](WHY.md).
+
 | file | |
 |---|---|
 | `hgc-jepa.mp4` | the film |
+| `hgc-jepa-no-voice.mp4` | the same with the band and the noises only |
 | `poster.jpg`, `thumbnail.jpg` | the still on the website, and what people see before they press play |
 | `hgc-jepa.vtt`, `hgc-jepa.srt` | captions |
 | `lines.mjs` | the words, and which part of which recording says them |
-| `voice/` | the two recordings the film uses, and a second reading of each (made with elevenlabs.io) |
+| `voice/` | the two recordings the film uses, a second reading of each, and `scripts.md` with every script as it was recorded (made with elevenlabs.io) |
 | `changes.mjs` | the forty changes, in the network's own order, with what each one gives |
+| `research/` | how the pie program was found, and what wrote `changes.mjs` |
 | `scenes.mjs`, `props.mjs`, `art.mjs` | what is on screen, the apples and pies, and the ink and paper |
 | `sound.mjs` | the band and every noise; it is arithmetic, there are no samples in it |
 | `post.md` | the text that goes with it |
