@@ -222,7 +222,7 @@ Everything above uses random programs with random edits. The next question is wh
 | gain over Ochiai, mean of four (95%) | +0.027 (+0.012 to +0.044) | +0.061 (+0.038 to +0.084) | +0.102 (+0.075 to +0.129) | +0.104 (+0.072 to +0.138) |
 
 - **It holds, with a smaller gain at the first guess.** Ochiai with the model comes first, then Ochiai, then the model alone. On average the first guess is right 8.2% of the time instead of 5.5%. On a second set of inputs the gain at the first guess is not clear (+0.013, −0.001 to +0.030), but at ten tries it is (+0.082, +0.049 to +0.116).
-- **It aims at the goal.** Given the goal of an unrelated bug, the model does worse than random and adds nothing to Ochiai.
+- **It aims at the goal.** Given the goal of an unrelated bug, the model does worse than random in its first ten tries and adds nothing to Ochiai.
 - **Two edits: no help.** On 200 bugs that need more than one edit, Ochiai repairs 0.10 within 100 executions and Ochiai with the model 0.09 (−0.009, −0.027 to +0.006). The gain on random two-edit bugs does not carry over.
 - **Passing four inputs is not being right.** About a third of these repairs fail on other inputs. Counting only correct ones, the first guess goes from 3.8% to 5.2%.
 

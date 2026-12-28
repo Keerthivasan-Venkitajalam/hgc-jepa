@@ -132,7 +132,7 @@ The goal of an unrelated bug, *trained* inputs, plausible repairs (added later, 
 
 - **The order found on random programs holds on real mistakes.** Ochiai with the model is best, Ochiai alone comes next, then the model alone, then random. The gain over Ochiai grows from 3 points at the first try to 10 points at ten tries.
 - **Alone, the model is not better than Ochiai**, which learns nothing. At ten tries it is worse on both sets of inputs.
-- **The gain has to do with the goal.** Given the goal of another bug, the model falls below random and adds nothing to Ochiai. So it does not just prefer edits that tend to be repairs.
+- **The gain has to do with the goal.** Given the goal of another bug, the model falls below random (up to ten tries) and adds nothing to Ochiai. So it does not just prefer edits that tend to be repairs.
 - **The gain at the first guess is not solid.** On the *positive* inputs it is 0.013 (−0.001 to 0.030), which shows no difference. On the *trained* inputs, two of the four models (the ones with the rollout loss) do not show it when taken alone. From ten tries on, it is there on both sets and with all four models.
 - **Two edits: no help.** Where no single edit repairs a bug, the search finds a repair for about one bug in ten within 100 executions, and the model does not improve on Ochiai. Alone it is worse than random at 100. On random programs the model did help here, so that result does not carry over.
 - **Real mistakes are about as hard as random ones.** The control gives similar numbers, so for this model the source of the mistake matters less than the programs do.
