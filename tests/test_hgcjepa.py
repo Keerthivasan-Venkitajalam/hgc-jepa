@@ -345,3 +345,11 @@ def test_sign_test_and_wilson_interval():
     lo, hi = wilson(50, 100)
     assert 0.40 < lo < 0.41
     assert 0.59 < hi < 0.60
+
+
+def test_a_loop_that_keeps_squaring_stops():
+    # Without a cap on the size of numbers this fills the memory long before the step limit.
+    fn = parse("def f(x, y):\n    a = 3\n    while a != 0:\n        a = a * a\n    return a\n")
+    traces = run(fn)
+    assert [(t.outcome, t.result) for t in traces] == [("error", "a number too large to show")] * 4
+    assert len(traces[0].steps) < 60

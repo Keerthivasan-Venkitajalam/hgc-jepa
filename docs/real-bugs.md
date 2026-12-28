@@ -41,3 +41,8 @@ QuixBugs, the usual small benchmark, was considered first. None of its 40 progra
 **Intervals.** Bugs in one problem resemble each other, so the bootstrap draws whole problems (10,000 times), not single bugs. That gives wider and more honest intervals than treating every bug as independent.
 
 One thing to keep in mind when reading the results: the model's goal is the accepted program's execution, step by step, while Ochiai sees only which inputs fail. The same is true of every repair table in the README.
+
+### Changes to the plan before any result was seen
+
+- **A cap on the size of numbers.** The first run did not finish and saved nothing: in one of the 1,850 programs (a greatest common divisor), one of the edits squares a number on every pass of a loop, which fills the memory long before the tracer's 160 steps are over. `run` now stops a program once a number passes 100,000 bits and records an error, as the browser version always did. Rebuilding 27,200 stored traces of the random programs, and all 64,974 edits of the published test set, gives the same results with the cap as without it.
+- **The control's random edit** is drawn with the bug's own number as the seed instead of one seed for all, so that a run can stop and go on.
