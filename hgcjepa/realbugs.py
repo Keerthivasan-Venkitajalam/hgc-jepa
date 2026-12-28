@@ -50,6 +50,7 @@ class RealBug:
     accepted: int  # the same person's accepted one
     bug: str
     good: str
+    repairs: int  # how many single edits repair it on the trained inputs; 0 also if it does not show there
 
 
 def load_bugs() -> list[RealBug]:

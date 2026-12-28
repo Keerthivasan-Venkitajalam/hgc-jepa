@@ -298,7 +298,7 @@ export function valueBucket(v) {
 }
 
 /** Sets `line` on every statement: its offset from the `def` line, as the tracer reports it. */
-function numberLines(fn) {
+export function numberLines(fn) {
   let line = 1;
   const block = (body) => {
     for (const s of body) {

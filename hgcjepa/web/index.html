@@ -3,78 +3,106 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; worker-src blob:">
-<title>H-GC-JEPA, live</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data:; worker-src blob:">
+<title>What would you change first? · H-GC-JEPA</title>
+<meta name="description" content="A program is wrong. A small neural network puts every possible change in order without running any, and you watch how many tries it needs.">
+<meta name="theme-color" content="#d9d7d0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b1b19" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23181a17'/%3E%3Cg fill='%23474c44'%3E%3Ccircle cx='8' cy='11' r='3'/%3E%3Ccircle cx='16' cy='11' r='3'/%3E%3Ccircle cx='8' cy='21' r='3'/%3E%3Ccircle cx='24' cy='21' r='3'/%3E%3Ccircle cx='16' cy='21' r='3'/%3E%3C/g%3E%3Ccircle cx='24' cy='11' r='4' fill='%2346e08a'/%3E%3C/svg%3E">
 <style>/*STYLE*/</style>
 </head>
 <body>
 <main>
   <header>
-    <h1>Can a network fix a bug without running the code?</h1>
-    <p>Sometimes. Break this program and a small neural network, running right here in your browser, ranks every possible one-step repair by imagining what each would do. Then the page runs them all to show where it was right.</p>
+    <h1>This program is wrong. <span>What would you change first?</span></h1>
+    <p>There are <b id="count"></b> small changes to try. A neural network puts them in order by imagining how each new version would run. Then they are run for real, to count its tries.</p>
   </header>
 
   <div class="bench">
-    <section class="card" aria-labelledby="h-program">
-      <div class="bar">
+    <section class="unit" aria-labelledby="h-program">
+      <div class="plate">
         <h2 id="h-program">The program</h2>
-        <button id="undo" class="btn">Undo</button>
-        <button id="write" class="btn">Write your own</button>
-        <button id="new" class="btn main">New program</button>
+        <p id="origin" class="tag"></p>
+        <button id="undo" class="key small">Undo</button>
       </div>
-      <p class="sub" id="hint">Click any number, operator or variable to change it.</p>
-      <div id="code" class="code"></div>
-      <div id="editor" hidden>
-        <textarea id="text" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Your program" aria-describedby="problem"></textarea>
-        <p id="problem" role="status"></p>
-        <div class="bar end"><button type="button" id="cancel" class="btn">Cancel</button><button type="button" id="use" class="btn main">Use this program</button></div>
+      <p class="task" id="task"></p>
+      <div class="glass">
+        <div id="code" class="code"></div>
+        <table id="table">
+          <thead><tr><th>Call</th><th>Should give</th><th>Gives</th></tr></thead>
+          <tbody id="io"></tbody>
+        </table>
+        <div id="editor" hidden>
+          <textarea id="text" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Your program" aria-describedby="problem"></textarea>
+          <p id="problem" role="status"></p>
+        </div>
       </div>
-      <table>
-        <thead><tr><th>Call</th><th>Should return</th><th>Returns</th></tr></thead>
-        <tbody id="io"></tbody>
-      </table>
+      <div class="keys" id="sources">
+        <button id="real" class="key">Another real mistake</button>
+        <button id="new" class="key">Random program</button>
+        <button id="write" class="key">Write your own</button>
+      </div>
+      <div class="keys" id="writing" hidden>
+        <button id="use" class="key go">Use this program</button>
+        <button id="cancel" class="key">Cancel</button>
+      </div>
     </section>
 
-    <section class="card" aria-labelledby="verdict">
-      <h2 id="verdict" class="verdict" aria-live="polite"></h2>
-      <p class="sub" id="detail"></p>
-      <div id="ranking">
-        <svg id="strip" viewBox="0 0 640 98" role="img" aria-label="Every edit, placed by how close its imagined result is to the goal"></svg>
-        <p class="ends"><span>closest to the goal</span><span>furthest (log scale)</span></p>
-        <p class="keys"><span><i class="good"></i>really fixes it</span><span><i class="other"></i>does not</span></p>
-        <ol id="top"></ol>
+    <section class="unit" aria-labelledby="h-tries">
+      <div class="plate">
+        <h2 id="h-tries">Tries until it works</h2>
       </div>
-      <button id="break" class="btn main" hidden>Break it for me</button>
+      <div class="glass">
+        <div class="counters">
+          <div><svg id="n-you" class="digits" viewBox="0 0 82 46" role="img"></svg><p>You</p></div>
+          <div><svg id="n-net" class="digits net" viewBox="0 0 82 46" role="img"></svg><p id="who">The network</p></div>
+          <div><svg id="n-luck" class="digits" viewBox="0 0 82 46" role="img"></svg><p>Blind luck, on average</p></div>
+        </div>
+        <div id="lamps" class="lamps" role="img"></div>
+        <p class="legend"><span><i class="lamp"></i>one change each, best guess first</span><span><i class="lamp no"></i>tried, still wrong</span><span><i class="lamp yes"></i>works</span></p>
+      </div>
+      <fieldset class="switch" id="method">
+        <legend>Who decides the order?</legend>
+        <label><input type="radio" name="method" value="network" checked><span>Network</span></label>
+        <label><input type="radio" name="method" value="lines"><span>Failing lines</span></label>
+        <label><input type="radio" name="method" value="both"><span>Both</span></label>
+      </fieldset>
+      <div class="keys"><button id="go" class="key go wide">Let the network try</button></div>
+      <p id="verdict" class="verdict" aria-live="polite"></p>
+      <ol id="top"></ol>
     </section>
   </div>
 
-  <section class="card" aria-labelledby="h-contest">
-    <div class="contest">
-      <div>
-        <h2 id="h-contest">Is it better than luck?</h2>
-        <p class="sub">One program proves nothing. Break 200 of them and compare: how often is a real fix among the network’s first five guesses, and how often among five random ones?</p>
-        <button id="contest" class="btn main">Break 200 programs</button>
-        <p class="sub" id="contest-note" role="status"></p>
+  <section class="unit race" aria-labelledby="h-race">
+    <div>
+      <h2 id="h-race">Is it any good?</h2>
+      <p id="race-lead"></p>
+      <div class="keys">
+        <button id="race-real" class="key go"></button>
+        <button id="race-random" class="key">Try 200 random programs</button>
       </div>
-      <svg id="race" viewBox="0 0 560 250" role="img" aria-label="Share of bugs fixed within five tries, network against luck"></svg>
+      <p id="race-note" class="note" role="status"></p>
+    </div>
+    <div class="glass">
+      <p class="legend" id="race-legend"></p>
+      <svg id="race" role="img" aria-label="Share of programs fixed, by number of tries allowed, for four ways of ordering the changes"></svg>
+      <table id="race-table" class="numbers"></table>
     </div>
   </section>
 
-  <section class="card" aria-labelledby="h-disk">
-    <div class="space">
-      <svg id="disk" viewBox="0 0 440 440" role="img" aria-label="The program's syntax tree on the Poincaré disk"></svg>
-      <div>
-        <h2 id="h-disk">How the network sees the code</h2>
-        <p class="sub">Every part of the program’s syntax tree, where the network places it in hyperbolic space. Distance from the centre is exact, direction is a flat projection, and the curves are that space’s straight lines. Change the program and watch it rearrange.</p>
-        <p class="keys" id="depths"></p>
-        <p class="stat" id="rho"></p>
-        <p class="sub">is how well depth in the tree matches distance from the centre, from −1 to 1. Near 1, the network has laid the code out as a hierarchy. It mostly has not, and in the project’s tests a flat layout worked as well.</p>
-      </div>
+  <section class="unit scope" aria-labelledby="h-disk">
+    <div class="glass round"><svg id="disk" viewBox="0 0 440 440" role="img" aria-label="The program's syntax tree on the Poincaré disk"></svg></div>
+    <div>
+      <h2 id="h-disk">How the network sees the code</h2>
+      <p>It never sees text. It gets the program as a tree and places every part of it inside this disk, where space is curved and the straight lines are arcs. Change the program and the points move.</p>
+      <p class="legend" id="depths"></p>
+      <p>A tree fits a curved space well if its top sits in the middle and its leaves near the rim. This network does not do that: depth and distance from the centre agree at <b id="rho"></b>, where 1 would be a perfect match and 0 is none. In the project’s tests a flat version did as well.</p>
     </div>
   </section>
 
   <footer>
     <p id="about"></p>
+    <p>The real mistakes are contest submissions from <a href="https://github.com/IBM/Project_CodeNet">Project CodeNet</a>, rewritten by a program in the small part of Python the network knows. Code, training and every result, including the bad ones: <a href="https://github.com/Keerthivasan-Venkitajalam/hgc-jepa">hgc-jepa on GitHub</a>.</p>
   </footer>
 </main>
 <div id="menu" role="menu" hidden></div>

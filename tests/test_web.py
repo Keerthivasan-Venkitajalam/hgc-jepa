@@ -19,7 +19,9 @@ from hgcjepa.cli import load_model, rank_repairs
 from hgcjepa.data import stack_traces
 from hgcjepa.graph import batch_graphs, to_graph
 from hgcjepa.live import live_html, pack_weights
-from hgcjepa.programs import apply, enumerate_actions, generate, run, source
+from hgcjepa.programs import apply, enumerate_actions, generate, outputs, run, source
+from hgcjepa.realbugs import Case, found_within, load_bugs, ordered
+from hgcjepa.search import METHODS, node_lines, ochiai
 
 NODE = shutil.which("node")
 needs_node = pytest.mark.skipif(NODE is None, reason="Node.js is not installed")
@@ -80,6 +82,7 @@ def port(tmp_path_factory):
         good = generate(rng)
         pairs.append((source(apply(good, rng.choice(enumerate_actions(good)))), source(good)))
     pairs += [(bug, pairs[0][1]) for bug in HANDWRITTEN]
+    pairs += [(b.bug, b.good) for b in rng.sample([b for b in load_bugs() if b.repairs], 30)]
     job = {"layout": layout, "weights": str(path), "generated": 300, "cases": [{"bug": b, "good": g} for b, g in pairs]}
     script = Path(__file__).with_name("web_parity.mjs")
     out = subprocess.run([NODE, str(script)], input=json.dumps(job), capture_output=True, text=True, encoding="utf-8", timeout=300)
@@ -133,6 +136,32 @@ def test_port_computes_the_same_numbers_as_pytorch(port):
 
 
 @needs_node
+def test_port_orders_the_changes_as_the_study_does(port):
+    model, pairs, js = port
+    for (bug, good), got in zip(pairs, js["results"], strict=True):
+        fn, traces, goal = parse(bug), run(parse(bug)), run(parse(good))
+        lines, actions = node_lines(fn), enumerate_actions(fn)
+        assert got["lines"] == lines
+        suspicion, wanted = ochiai(traces, outputs(goal)), outputs(goal)
+        right = [sum(a == b for a, b in zip(outputs(run(apply(fn, a))), wanted, strict=True)) for a in actions]
+        ranked = {tuple(a): (s, r) for a, s, r in got["ranked"]}
+        for a, r in zip(actions, right, strict=True):
+            assert ranked[a.kind, a.node, a.new] == (pytest.approx(suspicion.get(lines[a.node], 0.0)), r)
+        fixes = {i for i, r in enumerate(right) if r == len(wanted)}
+        case = Case("", fn, parse(good), traces, goal, wanted, actions, fixes, fixes)
+        for method, found in zip(METHODS, sorted_like(METHODS, got["found"]), strict=True):
+            groups = ordered(method, case, model)
+            assert found == pytest.approx([found_within(groups, fixes, k) for k in (1, 5, 10, 20)], abs=1e-9), (method, bug)
+        assert got["tries"] == (pytest.approx((len(actions) + 1) / (len(fixes) + 1)) if fixes else None)
+
+
+def sorted_like(methods, found):
+    """The port lists its orders as blind, network, lines, both."""
+    port = dict(zip(("random", "model", "ochiai", "ochiai+model"), found, strict=True))
+    return [port[m] for m in methods]
+
+
+@needs_node
 def test_programs_made_in_the_browser_run_the_same_in_python(port):
     _, _, js = port
     for p in js["generated"]:
@@ -151,7 +180,9 @@ def test_live_page_is_self_contained(page):
     assert not re.search(r"^(import|export) ", page, flags=re.M)
     # The policy lets it load nothing from the network, and it refers to nothing there.
     assert "default-src 'none'" in page
-    assert not re.search(r"""(src|href)=["']|url\((?!data:)|@import|fetch\(|XMLHttpRequest""", page)
+    assert not re.search(r"""src=["']|url\((?!data:)|@import|fetch\(|XMLHttpRequest""", page)
+    links = re.findall(r"""<(\w+)[^>]*\shref=["']([^"']+)""", page)
+    assert all(tag == "a" or to.startswith("data:") for tag, to in links)  # nothing loads by itself
     assert page.count("@font-face") == 4
 
 

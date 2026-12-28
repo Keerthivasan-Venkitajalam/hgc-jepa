@@ -21,7 +21,7 @@ from pathlib import Path
 
 from hgcjepa.frontend import Unsupported, from_scripts, same_as_script
 from hgcjepa.programs import outputs, run, source
-from hgcjepa.realbugs import GRID, INPUT_SETS
+from hgcjepa.realbugs import GRID, INPUT_SETS, make_case
 
 API = "https://datasets-server.huggingface.co/filter"
 ROW = [
@@ -119,7 +119,9 @@ def collect(found) -> dict:
             for fn, script in ((bug, r["buggy"]), (good, r["fixed"])):
                 assert same_as_script(fn, script, r["fixed"], tried), (r, source(fn))
             ids = {k: r[k] for k in ("problem", "wrong", "accepted")}
-            bugs[r["problem"], source(bug)] = {**ids, "bug": source(bug), "good": source(good)}
+            case = make_case(r["problem"], bug, good, INPUT_SETS["trained"])
+            repairs = len(case.plausible) if case else 0
+            bugs[r["problem"], source(bug)] = {**ids, "bug": source(bug), "good": source(good), "repairs": repairs}
     return {"refused": dict(refused.most_common()), "bugs": list(bugs.values())}
 
 
