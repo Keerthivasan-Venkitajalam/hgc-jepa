@@ -482,7 +482,7 @@ function finish(lamps) {
   const tries = hit + 1;
   const luck = Math.round(triesNeeded([edits]));
   showNumber('n-luck', luck);
-  $('n-net').classList.add('won');
+  $('n-net').classList.toggle('won', tries < luck);
   $('lamps').setAttribute('aria-label', `${edits.length} changes; number ${tries} was the first that works`);
   const verdict = $('verdict');
   verdict.className = `verdict${tries < luck ? ' good' : ''}`;

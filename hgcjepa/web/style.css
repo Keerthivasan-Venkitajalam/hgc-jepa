@@ -518,6 +518,9 @@ td {
   font-size: 15.5px;
   text-wrap: pretty;
 }
+.verdict code {
+  white-space: nowrap;
+}
 .verdict b {
   font:
     700 19px/1.25 "Inter Tight",
@@ -585,7 +588,7 @@ ol .came.good {
   display: grid;
   grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
   gap: 22px 30px;
-  align-items: center;
+  align-items: start;
 }
 .race p,
 .scope p {
@@ -781,6 +784,15 @@ footer p {
 @media (max-width: 520px) {
   .unit {
     padding: 13px;
+  }
+  .plate {
+    flex-wrap: wrap;
+  }
+  .plate h2 {
+    white-space: nowrap;
+  }
+  .plate .tag {
+    order: 1;
   }
   .keys {
     gap: 8px;

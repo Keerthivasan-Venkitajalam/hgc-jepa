@@ -23,6 +23,7 @@ from hgcjepa.programs import apply, enumerate_actions, generate, outputs, run, s
 from hgcjepa.realbugs import Case, found_within, load_bugs, ordered
 from hgcjepa.search import METHODS, node_lines, ochiai
 
+ROOT = Path(__file__).resolve().parent.parent
 NODE = shutil.which("node")
 needs_node = pytest.mark.skipif(NODE is None, reason="Node.js is not installed")
 
@@ -57,6 +58,10 @@ HANDWRITTEN = [
     while b == b:
         b = b % 1000 - 5
     return b""",
+    """def f(x, y):
+    while y != 0:
+        y = y * y
+    return x""",
 ]
 
 
@@ -159,6 +164,12 @@ def sorted_like(methods, found):
     """The port lists its orders as blind, network, lines, both."""
     port = dict(zip(("random", "model", "ochiai", "ochiai+model"), found, strict=True))
     return [port[m] for m in methods]
+
+
+def test_every_task_text_belongs_to_a_real_bug():
+    tasks = re.findall(r"^  (p\d{5}):", (ROOT / "hgcjepa" / "web" / "tasks.js").read_text(encoding="utf-8"), re.M)
+    assert len(tasks) == len(set(tasks)) >= 30
+    assert set(tasks) <= {b.problem for b in load_bugs() if b.repairs}
 
 
 @needs_node

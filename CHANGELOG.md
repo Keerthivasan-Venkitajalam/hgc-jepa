@@ -6,14 +6,21 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-### Added
-- `hgcjepa search-eval` and `hgcjepa/search.py`: repair against classical baselines at equal execution budgets. Ochiai fault localisation, GenProg-style best-first fitness search with every level re-observed, the model, and the model inside Ochiai's line order, on 1,500 fresh held-out programs, with Wilson intervals and paired sign tests. Results for four models in `runs/classical/` (`scripts/classical.py`, `scripts/classical_table.py`).
+## [0.5.0] - 2026-12-28
 
+### Added
+- Bugs people really made: 1,850 pairs of a wrong and an accepted contest program from Project CodeNet (through RunBugRun), translated into the toy language and checked against an independent interpreter (`hgcjepa/bugs/contest.json`, `hgcjepa/frontend.py`, `scripts/collect_real_bugs.py`). `scripts/real_bugs.py` measures repair on them, with the plan written down before any result, a control with random edits of the same programs, and a second control with an unrelated goal. `docs/real-bugs.md` has the plan, the changes to it and all results.
+- `hgcjepa search-eval` and `hgcjepa/search.py`: repair against classical baselines at equal execution budgets. Ochiai fault localisation, GenProg-style best-first fitness search with every level re-observed, the model, and the model inside Ochiai's line order, on 1,500 fresh held-out programs, with Wilson intervals and paired sign tests. Results for four models in `runs/classical/` (`scripts/classical.py`, `scripts/classical_table.py`).
 - The four small ablations retrained with two more seeds each (`scripts/ablation_seeds.py`), reported as mean and range.
 
 ### Changed
+- The live page is new. It opens on a real mistake and asks what you would change first, runs the network's order one change at a time until something works, and counts your tries, the network's and blind luck's. The order can also come from fault localisation, or from both. All 833 real mistakes that one change repairs can be run on the page, and each has its own link.
+- A node of the two-edit search puts its edits in order only when the search reaches it. The results are the same, and the model's searches take about a third of the time.
 - Over three seeds the Euclidean encoder is better than the hyperbolic one on ranking and behaviour change, with non-overlapping ranges; the README now says the hyperbolic claim is contradicted at this scale, not merely unsupported. Code-only models predict crashes better than full models (0.86 vs 0.74).
 - The README now says plainly that the model on its own loses to Ochiai fault localisation (0.26 vs 0.42 within ten tries), and shows what it does add: inside Ochiai's ordering, the first guess is right 50–80% more often.
+
+### Fixed
+- A program that keeps squaring a number no longer fills the memory: `run` stops it once a number passes 100,000 bits, as the browser version did. No published result changes.
 
 ## [0.4.0] - 2026-12-13
 
@@ -57,7 +64,9 @@ All notable changes to this project are documented here. The format follows
 ### Added
 - First release: hyperbolic graph encoder, selective SSM with the SSD quadratic form, SIGReg-stabilised JEPA, evaluation suite and ablations.
 
-[Unreleased]: ../../compare/v0.3.0...HEAD
+[Unreleased]: ../../compare/v0.5.0...HEAD
+[0.5.0]: ../../compare/v0.4.0...v0.5.0
+[0.4.0]: ../../compare/v0.3.0...v0.4.0
 [0.3.0]: ../../compare/v0.2.0...v0.3.0
 [0.2.0]: ../../compare/v0.1.0...v0.2.0
 [0.1.0]: ../../releases/tag/v0.1.0
