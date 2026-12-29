@@ -375,14 +375,29 @@ function renderBoard() {
   $('who').textContent = WHO[method];
   $('count').textContent = edits.length;
   $('lamps').setAttribute('aria-label', broken ? `${edits.length} possible changes in the order they will be tried` : 'Nothing to try');
+  const held = $('lamps').contains(document.activeElement);
   $('lamps').replaceChildren(
     ...(broken ? order : []).map((c, i) =>
-      el('span', {
+      el('button', {
+        type: 'button',
         class: 'lamp',
         'data-edit': editKey(c.action),
+        'aria-label': lampText(c, i),
+        // One stop for the Tab key; the arrow keys go from lamp to lamp.
+        tabindex: i ? -1 : 0,
+        onfocus: (e) => {
+          for (const l of $('lamps').children) l.tabIndex = l === e.target ? 0 : -1;
+          point(c.action.node, editKey(c.action));
+          const box = e.target.getBoundingClientRect();
+          hint({ clientX: box.left, clientY: box.bottom - 12 }, lampText(c, i));
+        },
+        onblur: () => {
+          point();
+          unhint();
+        },
         onpointerenter: (e) => {
           point(c.action.node, editKey(c.action));
-          hint(e, `${i + 1}: ${describe(c.action).text}${state === 'done' ? `, ${outcome(c)}` : ''}`);
+          hint(e, lampText(c, i));
         },
         onpointerleave: () => {
           point();
@@ -392,6 +407,8 @@ function renderBoard() {
       }),
     ),
   );
+  // Trying a lamp draws them all again; whoever is on them with the keyboard stays there.
+  if (held) ($('lamps').firstElementChild ?? $('go')).focus();
   renderTop(0);
   const go = $('go');
   const verdict = $('verdict');
@@ -412,6 +429,16 @@ function renderBoard() {
     go.textContent = 'Break it for me';
   }
 }
+
+const lampText = (c, i) => `${i + 1}: ${describe(c.action).text}${state === 'done' ? `, ${outcome(c)}` : ''}`;
+$('lamps').addEventListener('keydown', (e) => {
+  const lamps = [...$('lamps').children];
+  const at = lamps.indexOf(document.activeElement);
+  const to = { ArrowRight: at + 1, ArrowDown: at + 1, ArrowLeft: at - 1, ArrowUp: at - 1, Home: 0, End: lamps.length - 1 }[e.key];
+  if (at < 0 || to === undefined) return;
+  e.preventDefault();
+  lamps[(to + lamps.length) % lamps.length].focus();
+});
 
 const outcome = (c) => (c.fixes ? 'works' : `${c.right} of ${TEST_INPUTS.length} right`);
 
@@ -489,6 +516,7 @@ function finish(lamps) {
   state = 'done';
   lamps[hit].classList.remove('now');
   for (const [i, c] of order.entries()) if (c.fixes && i !== hit) lamps[i].classList.add('also');
+  for (const [i, c] of order.entries()) lamps[i].setAttribute('aria-label', lampText(c, i));
   const tries = hit + 1;
   const luck = Math.round(triesNeeded([edits]));
   showNumber('n-luck', luck);

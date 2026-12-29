@@ -9,7 +9,7 @@
   --soft: #55544e;
   --key: #f3f2ee;
   --key-edge: #a9a69c;
-  --go: #d24a12;
+  --go: #cd4811;
   --go-edge: #8f2f08;
   --good: #12703d;
   /* the glass is black in both schemes */
@@ -412,6 +412,8 @@ td {
 }
 .lamp {
   display: inline-block;
+  padding: 0;
+  border: 0;
   width: 13px;
   height: 13px;
   margin: 2px 4px;
@@ -440,6 +442,7 @@ td {
   box-shadow: inset 0 0 0 3px var(--green);
 }
 .lamp.on,
+.lamp:focus-visible,
 .lamp:hover {
   outline: 2px solid var(--light);
   outline-offset: 2px;
